@@ -686,6 +686,18 @@ while ($listener.IsListening) {
         break
     }
 
+    if ($reqPath -eq 'api/status_matriz' -and $context.Request.HttpMethod -eq 'GET') {
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        $ehMatriz = (Test-Path $configFile)
+        $respBytes = $utf8NoBom.GetBytes((@{ matriz = $ehMatriz } | ConvertTo-Json -Compress))
+        $context.Response.ContentType = 'application/json; charset=utf-8'
+        $context.Response.ContentLength64 = $respBytes.Length
+        $context.Response.AddHeader('Cache-Control', 'no-cache, no-store')
+        try { $context.Response.OutputStream.Write($respBytes, 0, $respBytes.Length) } catch { }
+        try { $context.Response.OutputStream.Close() } catch { }
+        continue
+    }
+
     if ($reqPath -eq 'api/checar_atualizacao' -and $context.Request.HttpMethod -eq 'GET') {
         $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
         $statusUpd = Verificar-Atualizacao-Nuvem
@@ -841,8 +853,13 @@ while ($listener.IsListening) {
                 [System.IO.File]::WriteAllText($idxPath, $idxContent, $utf8NoBom)
             }
 
-            # 3. Publica no GitHub (se configurado ou abre assistente na primeira vez)
-            $resGit = Publicar-No-GitHub -PermitirInterativo
+            # 3. Publica no GitHub (se configurado; se for chamada automatica, nao abre janela interativa)
+            $ehAuto = ($context.Request.QueryString['auto'] -eq '1')
+            if ($ehAuto) {
+                $resGit = Publicar-No-GitHub
+            } else {
+                $resGit = Publicar-No-GitHub -PermitirInterativo
+            }
 
             # 4. Atualiza a pasta 'Okada Pedidos - Versao Beta' e gera o .zip
             Sincronizar-Pasta-Beta
