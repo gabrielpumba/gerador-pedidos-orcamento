@@ -2517,7 +2517,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v71 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v72 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -7615,7 +7615,7 @@
         (linhas || []).forEach(function (r) { if (r && typeof r.k === 'string' && r.k.indexOf('tab:') === 0 && r.v) guardadas[r.k.slice(4)] = r.v; });
         const fabricas = mapaParaGravar(FABRICAS), tabelas = {};
         Object.keys(fabricas).forEach(function (id) { if (fabricas[id].tabs.length && guardadas[id]) tabelas[id] = guardadas[id]; });
-        return JSON.stringify({ app: 'okada-pedidos', formato: 3, criado: new Date().toISOString(), clientes: REGISTRADOS.map(paraGravar),
+        return JSON.stringify({ app: 'okada-pedidos', formato: 3, origem: ehPcMatriz ? 'matriz' : undefined, criado: new Date().toISOString(), clientes: REGISTRADOS.map(paraGravar),
                                 regioesEscolhidas: APRENDIDO, fabricas: fabricas, tabelas: tabelas, conversoes: CONV_TABELAS });
       });
     }
@@ -7723,20 +7723,32 @@
         if (!ja) { m = comTabs(n, []); fabNovas++; }
         else if (n.atualizado > ja.atualizado) { m = comTabs(Object.assign({}, n, { id: ja.id, criado: Math.min(n.criado, ja.criado) }), ja.tabs); fabAtualizadas++; }
         else m = ja;
-        const t = saneTab(tIn[idBruto]);                      // cada tabela da cópia só entra se for nova aqui ou mais nova que a que já está (o que existe aqui nunca é apagado)
+        const t = saneTab(tIn[idBruto]);                      // cada tabela da cópia só entra se for nova aqui ou mais nova que a que já está (quando vem da Matriz com data mais nova, espelha exatamente as tabelas dela)
+        const localCont = locais && locais[m.id] ? locais[m.id] : null;
         if (t) {
-          const lista = (locais && locais[m.id] ? locais[m.id].tabelas : []).slice();
-          let mudou = 0;
-          t.tabelas.forEach(function (nt) {
-            const i = lista.findIndex(function (x) { return x.id === nt.id; });
-            if (i === -1) { if (lista.length < MAX_TABELAS) { lista.push(nt); mudou++; } }
-            else if (nt.em > lista[i].em) { lista[i] = nt; mudou++; }
-          });
-          if (mudou) {
+          if (o.origem === 'matriz' && (!localCont || t.em > (localCont.em || 0))) {
+            const lista = t.tabelas.slice();
             m = comTabs(m, lista.map(infoDaTabela));
-            tabsGravar[m.id] = { tabelas: lista, em: Date.now() };
-            tabelas += mudou;
+            tabsGravar[m.id] = { tabelas: lista, em: t.em || Date.now() };
+            tabelas += lista.length || 1;
+          } else {
+            const lista = (localCont ? localCont.tabelas : []).slice();
+            let mudou = 0;
+            t.tabelas.forEach(function (nt) {
+              const i = lista.findIndex(function (x) { return x.id === nt.id; });
+              if (i === -1) { if (lista.length < MAX_TABELAS) { lista.push(nt); mudou++; } }
+              else if (nt.em > lista[i].em) { lista[i] = nt; mudou++; }
+            });
+            if (mudou) {
+              m = comTabs(m, lista.map(infoDaTabela));
+              tabsGravar[m.id] = { tabelas: lista, em: t.em || Date.now() };
+              tabelas += mudou;
+            }
           }
+        } else if (o.origem === 'matriz' && localCont && ja && n.atualizado > ja.atualizado && (!n.tabs || !n.tabs.length)) {
+          m = comTabs(m, []);
+          tabsGravar[m.id] = null;
+          tabelas++;
         }
         novoMapa[m.id] = m;
       });
