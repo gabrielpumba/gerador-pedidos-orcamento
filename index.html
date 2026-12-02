@@ -2517,7 +2517,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v74 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v75 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -7622,13 +7622,6 @@
     function salvarCopia() {
       if (!temCadastros()) { avisar('Ainda não há cadastros para guardar.'); return; }
       montarCopia().then(function (conteudo) {
-        try {
-          fetch('/api/salvar_padrao', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: conteudo
-          }).catch(function () {});
-        } catch (e) {}
         const nome = 'okada-cadastros-' + new Date().toISOString().slice(0, 10) + '.json';
         let arq = null;
         try { arq = new File([conteudo], nome, { type: 'application/json' }); } catch (e) { arq = null; }
@@ -7643,41 +7636,60 @@
     }
     function compilarPacote() {
       if (!temCadastros()) { avisar('Ainda não há cadastros ou tabelas para compilar.'); return; }
-      avisar('Compilando pacote e sincronizando...');
-      montarCopia().then(function (conteudo) {
-        fetch('/api/salvar_padrao', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: conteudo
-        }).then(function (res) {
-          if (res.ok) {
-            return res.json().catch(function () { return { sucesso: true }; }).then(function (d) {
-              marcarCopia();
-              const infoVer = $('infoVersaoApp');
-              if (d && d.versao) {
-                const nVer = extrairNumVersao(d.versao);
-                if (nVer > 0) window._okadaVersaoAtual = nVer;
-                if (infoVer) infoVer.textContent = 'Versão ' + d.versao + (d.nuvem ? ' · Sincronizado na nuvem' : ' · Gravado no PC');
-              }
-              try {
-                const obj = JSON.parse(conteudo);
-                if (obj && obj.criado) bdMetaGravar('copiaPadrao:embarcada', String(obj.criado)).catch(function () {});
-              } catch (e) {}
-              if (d && d.nuvem) {
-                avisar('Compilação ' + (d.versao || '') + ' gravada e enviada para a nuvem com sucesso!');
-              } else if (d && d.erroNuvem) {
-                avisar('Gravado no PC e no .zip! (Aviso nuvem: ' + d.erroNuvem + ')');
-              } else {
-                avisar('Pacote gravado na pasta do projeto e no .zip com sucesso!');
-              }
-            });
-          } else {
+      const pendentes = lerPendenciasMatriz();
+      const textoConf = pendentes.length
+        ? ('Alterações pendentes na Matriz:\n• ' + pendentes.join('\n• ') + '\n\nDeseja liberar esta atualização na nuvem para os demais PCs?')
+        : 'Deseja enviar suas tabelas e cadastros atuais para a nuvem e liberar a atualização para os demais PCs?';
+      confirmar({
+        titulo: 'Liberar atualização para todos os PCs?',
+        texto: textoConf,
+        sim: 'Sim, liberar atualização (OK)',
+        nao: 'Cancelar'
+      }).then(function (ok) {
+        if (!ok) return;
+        avisar('Publicando atualização na nuvem...');
+        montarCopia().then(function (conteudo) {
+          fetch('/api/salvar_padrao', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: conteudo
+          }).then(function (res) {
+            if (res.ok) {
+              return res.json().catch(function () { return { sucesso: true }; }).then(function (d) {
+                marcarCopia();
+                limparPendenciasMatriz();
+                const infoVer = $('infoVersaoApp');
+                if (d && d.versao) {
+                  const nVer = extrairNumVersao(d.versao);
+                  if (nVer > 0) window._okadaVersaoAtual = nVer;
+                  if (infoVer) infoVer.textContent = 'Versão ' + d.versao + (d.nuvem ? ' · Sincronizado na nuvem' : ' · Gravado no PC');
+                }
+                try {
+                  const obj = JSON.parse(conteudo);
+                  if (obj && obj.criado) bdMetaGravar('copiaPadrao:embarcada', String(obj.criado)).catch(function () {});
+                } catch (e) {}
+                if (d && d.nuvem) {
+                  mostrarBannerAtualizacao(
+                    'Atualização ' + (d.versao || '') + ' liberada!',
+                    'Todos os outros PCs já podem baixar esta atualização.',
+                    false
+                  );
+                  setTimeout(esconderBannerAtualizacao, 7000);
+                  avisar('Atualização ' + (d.versao || '') + ' gravada e liberada na nuvem com sucesso!');
+                } else if (d && d.erroNuvem) {
+                  avisar('Gravado no PC e no .zip! (Aviso nuvem: ' + d.erroNuvem + ')');
+                } else {
+                  avisar('Pacote gravado na pasta do projeto e no .zip com sucesso!');
+                }
+              });
+            } else {
+              baixarArquivo(conteudo, 'tabelas_padrao.json');
+            }
+          }).catch(function () {
             baixarArquivo(conteudo, 'tabelas_padrao.json');
-          }
-        }).catch(function () {
-          baixarArquivo(conteudo, 'tabelas_padrao.json');
-        });
-      }).catch(function () { avisar('Não consegui compilar o pacote. Tente de novo.'); });
+          });
+        }).catch(function () { avisar('Não consegui compilar o pacote. Tente de novo.'); });
+      });
     }
     function lerTexto(arquivo) {
       if (arquivo.text) return arquivo.text();
@@ -7943,6 +7955,7 @@
         return r.json().then(function (d) {
           ehPcMatriz = !!(d && d.matriz);
           statusMatrizVerificado = true;
+          if (ehPcMatriz) atualizarAvisoPendenciaMatriz();
           return ehPcMatriz;
         });
       }).catch(function () {
@@ -7951,17 +7964,61 @@
       });
     }
 
-    function mostrarBannerAtualizacao(titulo, subtitulo, mostrarBotaoAtualizar) {
+    function lerPendenciasMatriz() {
+      try {
+        const raw = localStorage.getItem('okada_matriz_pendente');
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+
+    function limparPendenciasMatriz() {
+      try { localStorage.removeItem('okada_matriz_pendente'); } catch (e) {}
+      const btExp = $('btExportarBeta');
+      if (btExp) {
+        const sp = btExp.querySelector('span');
+        if (sp) sp.textContent = 'GERAR COMPILAÇÃO (BETA TESTER)';
+      }
+      esconderBannerAtualizacao();
+    }
+
+    function atualizarAvisoPendenciaMatriz() {
+      if (!ehPcMatriz) return;
+      const pendentes = lerPendenciasMatriz();
+      const btExp = $('btExportarBeta');
+      const infoVer = $('infoVersaoApp');
+      if (pendentes.length) {
+        if (btExp) {
+          const sp = btExp.querySelector('span');
+          if (sp) sp.textContent = 'LIBERAR ATUALIZAÇÃO PARA OS PCs (DAR OK)';
+        }
+        if (infoVer) {
+          const n = window._okadaVersaoAtual || extrairNumVersao(infoVer.textContent) || 75;
+          infoVer.textContent = 'Versão okada-v' + n + ' · Aguardando seu OK para publicar';
+        }
+        mostrarBannerAtualizacao(
+          'Alterações salvas só na Matriz (aguardando seu OK)',
+          pendentes[pendentes.length - 1] + ' — Os outros PCs só atualizam quando você liberar.',
+          true,
+          'Liberar (OK)'
+        );
+      }
+    }
+
+    function mostrarBannerAtualizacao(titulo, subtitulo, mostrarBotaoAtualizar, textoBotao) {
       const ban = $('bannerAtualizacao');
       const tit = $('bannerUpdTit');
       const sub = $('bannerUpdSub');
       const btn = $('bannerUpdBtn');
       const btTopo = $('btAtualizarTopo');
-      if (btTopo && mostrarBotaoAtualizar) btTopo.classList.add('tem-novidade');
+      if (btTopo && mostrarBotaoAtualizar && !ehPcMatriz) btTopo.classList.add('tem-novidade');
       if (!ban) return;
       if (tit) tit.textContent = titulo || 'Nova atualização disponível';
       if (sub) sub.textContent = subtitulo || 'Tabelas ou melhorias atualizadas pela Matriz.';
-      if (btn) btn.hidden = !mostrarBotaoAtualizar;
+      if (btn) {
+        btn.hidden = !mostrarBotaoAtualizar;
+        btn.textContent = textoBotao || 'Atualizar agora';
+      }
       ban.hidden = false;
     }
 
@@ -7971,66 +8028,13 @@
     }
 
     function agendarAutoSyncMatriz(motivo) {
-      motivoSyncPendente = motivo || 'Dados atualizados';
+      const m = motivo || 'Dados atualizados';
       verificarStatusMatriz().then(function (ehMatriz) {
         if (!ehMatriz) return;
-        if (timerAutoSyncMatriz) clearTimeout(timerAutoSyncMatriz);
-        timerAutoSyncMatriz = setTimeout(function () {
-          timerAutoSyncMatriz = null;
-          executarAutoSyncMatriz(motivoSyncPendente);
-        }, 900);
-      });
-    }
-
-    function executarAutoSyncMatriz(motivo) {
-      if (syncMatrizEmAndamento) {
-        agendarAutoSyncMatriz(motivo);
-        return;
-      }
-      syncMatrizEmAndamento = true;
-      const infoVer = $('infoVersaoApp');
-      const btUpdTopo = $('btAtualizarTopo');
-      if (infoVer) infoVer.textContent = 'Publicando atualização na nuvem...';
-      if (btUpdTopo) btUpdTopo.classList.add('girando');
-
-      montarCopia().then(function (conteudo) {
-        return fetchComTimeout('/api/salvar_padrao?auto=1', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: conteudo
-        }, 35000).then(function (res) {
-          if (!res.ok) throw new Error('status ' + res.status);
-          return res.json();
-        }).then(function (d) {
-          marcarCopia();
-          if (d && d.versao) {
-            const nVer = extrairNumVersao(d.versao);
-            if (nVer > 0) window._okadaVersaoAtual = nVer;
-            if (infoVer) infoVer.textContent = 'Versão ' + d.versao + (d.nuvem ? ' · Sincronizado na nuvem' : ' · Gravado no PC');
-          }
-          try {
-            const obj = JSON.parse(conteudo);
-            if (obj && obj.criado) bdMetaGravar('copiaPadrao:embarcada', String(obj.criado)).catch(function () {});
-          } catch (e) {}
-          if (d && d.nuvem) {
-            mostrarBannerAtualizacao(
-              'Atualização ' + (d.versao || '') + ' publicada!',
-              (motivo ? motivo + ' — ' : '') + 'Já disponível para todos os aparelhos.',
-              false
-            );
-            setTimeout(esconderBannerAtualizacao, 7000);
-          } else {
-            avisar('Gravado no PC! (' + (d && d.erroNuvem ? d.erroNuvem : 'Offline') + ')');
-          }
-        });
-      }).catch(function () {
-        if (infoVer) {
-          const n = window._okadaVersaoAtual || extrairNumVersao(infoVer.textContent) || 71;
-          infoVer.textContent = 'Versão okada-v' + n + ' · PC Matriz';
-        }
-      }).then(function () {
-        syncMatrizEmAndamento = false;
-        if (btUpdTopo) btUpdTopo.classList.remove('girando');
+        const pendentes = lerPendenciasMatriz();
+        if (pendentes.indexOf(m) === -1) pendentes.push(m);
+        try { localStorage.setItem('okada_matriz_pendente', JSON.stringify(pendentes.slice(-10))); } catch (e) {}
+        atualizarAvisoPendenciaMatriz();
       });
     }
 
@@ -8218,8 +8222,12 @@
     const bannerUpdBtn = $('bannerUpdBtn');
     if (bannerUpdBtn) {
       bannerUpdBtn.addEventListener('click', function () {
-        esconderBannerAtualizacao();
-        checarAtualizacaoRemota(true);
+        if (ehPcMatriz && lerPendenciasMatriz().length) {
+          compilarPacote();
+        } else {
+          esconderBannerAtualizacao();
+          checarAtualizacaoRemota(true);
+        }
       });
     }
     const bannerUpdFechar = $('bannerUpdFechar');
