@@ -111,32 +111,36 @@
     }
     .home { position: relative; z-index: 1; }
 
-    .acoes { display: grid; gap: 12px; }
+    .acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .acao {
-      display: flex; align-items: center; gap: 16px;
-      width: 100%; min-height: 96px; padding: 16px 18px 16px 16px;
+      position: relative;
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px;
+      width: 100%; min-height: 128px; padding: 15px 14px;
       border: 0; border-radius: var(--r-xl);
       background: #FFFFFF; color: var(--tinta); text-align: left;
       box-shadow: var(--sombra-2);
       transition: transform 0.08s, background 0.1s;
       animation: surgir 0.6s 0.15s ease-out backwards;
     }
-    .acao + .acao { animation-delay: 0.25s; }
+    .acao:nth-child(2) { animation-delay: 0.2s; }
+    .acao:nth-child(3) { animation-delay: 0.25s; }
+    .acao:nth-child(4) { animation-delay: 0.3s; }
     .acao:active { transform: scale(0.975); background: #FBF4F6; }
     .acao-icone {
-      width: 58px; height: 58px; flex: none; border-radius: 50%;
+      width: 48px; height: 48px; flex: none; border-radius: 50%;
       background: var(--rosa); color: var(--grena);
       display: grid; place-items: center;
     }
-    .acao-icone .ic { width: 28px; height: 28px; }
-    .acao-texto { flex: 1; min-width: 0; }
-    .acao-texto strong { display: block; font-size: clamp(19px, 5.4vw, 22px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+    .acao-icone .ic { width: 24px; height: 24px; }
+    .acao-texto { width: 100%; min-width: 0; }
+    .acao-texto strong { display: block; font-size: clamp(15.5px, 4.2vw, 18px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
     .acao-seta {
-      width: 42px; height: 42px; flex: none; border-radius: 50%;
+      position: absolute; top: 14px; right: 14px;
+      width: 32px; height: 32px; flex: none; border-radius: 50%;
       background: var(--grena); color: #FFFFFF;
       display: grid; place-items: center;
     }
-    .acao-seta .ic { width: 20px; height: 20px; }
+    .acao-seta .ic { width: 16px; height: 16px; }
 
     .cadastros { display: grid; gap: 10px; }
     .rotulo-sec { margin-left: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.78; }
@@ -2539,16 +2543,6 @@
 
     <div class="home-baixo">
       <div class="acoes">
-        <button class="acao" id="tirarPedido" type="button">
-          <span class="acao-icone"><svg class="ic" aria-hidden="true"><use href="#i-pedido"/></svg></span>
-          <span class="acao-texto"><strong>Gerar pedido</strong></span>
-          <span class="acao-seta"><svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg></span>
-        </button>
-        <button class="acao" id="orcamento" type="button">
-          <span class="acao-icone"><svg class="ic" aria-hidden="true"><use href="#i-orcamento"/></svg></span>
-          <span class="acao-texto"><strong>Gerar orçamento</strong></span>
-          <span class="acao-seta"><svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg></span>
-        </button>
         <button class="acao" id="abrirConsulta" type="button">
           <span class="acao-icone"><svg class="ic" aria-hidden="true"><use href="#i-buscar"/></svg></span>
           <span class="acao-texto"><strong>Buscar produto</strong></span>
@@ -2557,6 +2551,16 @@
         <button class="acao" id="abrirConversor" type="button">
           <span class="acao-icone"><svg class="ic" aria-hidden="true"><use href="#i-trocar"/></svg></span>
           <span class="acao-texto"><strong>Conversor de códigos</strong></span>
+          <span class="acao-seta"><svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg></span>
+        </button>
+        <button class="acao" id="orcamento" type="button">
+          <span class="acao-icone"><svg class="ic" aria-hidden="true"><use href="#i-orcamento"/></svg></span>
+          <span class="acao-texto"><strong>Gerar orçamento</strong></span>
+          <span class="acao-seta"><svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg></span>
+        </button>
+        <button class="acao" id="tirarPedido" type="button">
+          <span class="acao-icone"><svg class="ic" aria-hidden="true"><use href="#i-pedido"/></svg></span>
+          <span class="acao-texto"><strong>Gerar pedido</strong></span>
           <span class="acao-seta"><svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg></span>
         </button>
       </div>
@@ -2578,7 +2582,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v76 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v77 · Sincronizado</div>
         </div>
       </section>
     </div>
