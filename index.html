@@ -1907,6 +1907,62 @@
     }
     .conv-topo-bt:hover { background: rgba(255, 255, 255, 0.26); }
     .conv-topo-bt .ic { width: 15px; height: 15px; }
+    /* Consulta rápida de preços (Buscar produto) */
+    .cons-fab-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: var(--r-lg); padding: 10px 12px;
+    }
+    .cons-fab-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .cons-fab-logo {
+      width: 42px; height: 28px; border-radius: 7px; background: #FFFFFF;
+      display: flex; align-items: center; justify-content: center; padding: 3px; flex-shrink: 0;
+    }
+    .cons-fab-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .cons-fab-nome { font-weight: 800; font-size: 15px; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cons-fab-sub { font-size: 11.5px; color: rgba(255, 255, 255, 0.8); display: block; }
+    .cons-campos { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+    .cons-bloco {
+      background: #FFFFFF; color: var(--tinta); border-radius: var(--r-lg); padding: 11px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14); display: flex; flex-direction: column; gap: 8px;
+    }
+    .cons-linha-busca { display: flex; align-items: center; gap: 8px; }
+    .cons-num {
+      width: 24px; height: 24px; border-radius: 50%; background: #FDE8ED; color: var(--grena);
+      font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .cons-input {
+      flex: 1; min-width: 0; min-height: 44px; border: 1.5px solid #DFD3D7; border-radius: 10px;
+      padding: 0 12px; font-size: 15px; font-weight: 700; color: var(--tinta); background: #FAF7F8; outline: none;
+    }
+    .cons-input:focus { border-color: var(--grena); background: #FFFFFF; }
+    .cons-add-bt {
+      width: 44px; height: 44px; border-radius: 10px; border: none; background: var(--grena); color: #FFFFFF;
+      font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .cons-add-bt:active { transform: scale(0.95); }
+    .cons-rem-bt {
+      width: 38px; height: 44px; border-radius: 10px; border: 1px solid #E5D9DD; background: #FFF5F7; color: #9F1239;
+      font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .cons-res-lista { display: flex; flex-direction: column; gap: 6px; }
+    .cons-res-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 11px; border-radius: 10px; background: #FAF6F7; border: 1px solid #EDE2E6;
+      text-align: left; cursor: pointer; width: 100%;
+    }
+    .cons-res-item.ativo { background: #ECFDF5; border-color: #6EE7B7; }
+    .cons-res-esq { min-width: 0; flex: 1; }
+    .cons-res-cod { font-weight: 800; font-size: 14.5px; color: var(--tinta); display: block; }
+    .cons-res-desc { font-size: 12px; color: #6B5B61; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cons-res-tab { font-size: 11px; font-weight: 700; color: #82102E; background: #FDE8ED; padding: 2px 7px; border-radius: 99px; display: inline-block; margin-top: 3px; }
+    .cons-res-dir { text-align: right; flex-shrink: 0; }
+    .cons-preco-principal { font-weight: 900; font-size: 16px; color: #065F46; display: block; }
+    .cons-preco-multi { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+    .cons-preco-linha { font-size: 12.5px; font-weight: 800; color: #065F46; }
+    .cons-preco-linha small { font-weight: 600; color: #4B5563; margin-right: 4px; }
+    .cons-vazio-msg { font-size: 13px; color: #7C6D72; padding: 4px 2px; font-weight: 600; }
+
     .conv-miolo { flex: 1; min-height: 0; display: flex; flex-direction: column; max-width: 720px; width: 100%; margin: 0 auto; gap: 10px; }
     .conv-controles {
       background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.22);
@@ -2493,6 +2549,11 @@
           <span class="acao-texto"><strong>Gerar orçamento</strong></span>
           <span class="acao-seta"><svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg></span>
         </button>
+        <button class="acao" id="abrirConsulta" type="button">
+          <span class="acao-icone"><svg class="ic" aria-hidden="true"><use href="#i-buscar"/></svg></span>
+          <span class="acao-texto"><strong>Buscar produto</strong></span>
+          <span class="acao-seta"><svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg></span>
+        </button>
         <button class="acao" id="abrirConversor" type="button">
           <span class="acao-icone"><svg class="ic" aria-hidden="true"><use href="#i-trocar"/></svg></span>
           <span class="acao-texto"><strong>Conversor de códigos</strong></span>
@@ -2517,7 +2578,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v75 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v76 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -3307,6 +3368,35 @@
   <input type="file" id="tabArquivo" hidden
          accept=".xlsx,.xls,.csv,.txt,.pdf,text/csv,text/comma-separated-values,application/csv,text/plain,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
 
+  <!-- Consulta Rápida de Preços (Buscar Produto) -->
+  <section class="tela" id="telaConsulta" role="dialog" aria-modal="true" aria-labelledby="consultaT">
+    <header class="tela-topo">
+      <button class="voltar" id="consultaVoltar" type="button" aria-label="Voltar"><svg class="ic" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+      <div class="passo"><strong class="passo-t" id="consultaT">Buscar produto</strong></div>
+      <button class="conv-topo-bt" id="consultaTrocarFab" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trocar"/></svg><span>Trocar fábrica</span></button>
+    </header>
+    <div class="conv-miolo">
+      <div class="cons-fab-bar">
+        <div class="cons-fab-info">
+          <div class="cons-fab-logo"><img id="consultaFabLogo" src="" alt="" decoding="async"></div>
+          <div style="min-width: 0;">
+            <span class="cons-fab-nome" id="consultaFabNome">Fábrica</span>
+            <span class="cons-fab-sub" id="consultaFabStatus">Carregando tabela...</span>
+          </div>
+        </div>
+        <button class="conv-topo-bt" id="consultaAddCampoTopo" type="button" title="Adicionar outro campo de busca"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg><span>Mais um item</span></button>
+      </div>
+      <div class="cons-campos" id="consultaCampos"></div>
+      <div class="conv-rodape">
+        <span id="consultaResumo" style="font-size: 12.5px; font-weight: 800; color: rgba(255,255,255,0.9);">1 busca</span>
+        <div class="conv-rodape-bts">
+          <button class="conv-rodape-bt sec" id="consultaLimpar" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lixeira"/></svg><span>Limpar</span></button>
+          <button class="conv-rodape-bt" id="consultaCopiar" type="button" disabled><svg class="ic" aria-hidden="true"><use href="#i-arquivo"/></svg><span>Copiar preços</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Conversor de Códigos (De-Para com Concorrentes) -->
   <section class="tela" id="telaConv" role="dialog" aria-modal="true" aria-labelledby="convT">
     <header class="tela-topo">
@@ -3780,7 +3870,7 @@
     let timerAviso = null;
     let timers = [], extras = [];
 
-    function rotuloModo() { return modo === 'pedido' ? 'PEDIDO' : 'ORÇAMENTO'; }
+    function rotuloModo() { return modo === 'pedido' ? 'PEDIDO' : (modo === 'consulta' ? 'CONSULTA DE PREÇO' : 'ORÇAMENTO'); }
     // Cabeçalho da tela: o passo em que o pedido está (1 é a escolha da representada, na gaveta)
     const PASSOS = { regiao: ['Região', 2], dist: ['Distribuidora', 3], tabprecos: ['Tabelas e Preços', 4], produtos: ['Produtos', 5], desconto: ['Desconto', 6], obs: ['Observações', 7], prazo: ['Prazo de Pagamento', 8], final: ['Finalizado', 9] };
     function atualizarTopo() {
@@ -4136,13 +4226,15 @@
       const emCad = t === 'clientes' || t === 'cliente';
       const emFab = t === 'fabricas' || t === 'fabrica' || t === 'importar' || t === 'tabelas';
       const emConv = t === 'conversor' || t === 'convTabs' || t === 'convImp';
+      const emConsulta = t === 'consulta';
       if (t === 'convImp' && !convImp) t = 'convTabs';
+      if (t === 'consulta' && !consultaRep) t = 'gaveta';
       if ((t === 'regiao' || t === 'dist' || t === 'tabprecos' || t === 'prazo' || t === 'produtos' || t === 'desconto' || t === 'obs' || t === 'final') && !representada) t = 'gaveta';
       if ((t === 'dist' || t === 'tabprecos' || t === 'prazo' || t === 'produtos' || t === 'desconto' || t === 'obs' || t === 'final') && !regiao) t = 'regiao';
       if ((t === 'tabprecos' || t === 'produtos' || t === 'desconto' || t === 'obs' || t === 'prazo' || t === 'final') && !distribuidoraEscolhida) t = 'dist';
       if ((t === 'desconto' || t === 'obs' || t === 'prazo' || t === 'final') && !pedido.length) t = 'produtos';   // o desconto, as observações, o prazo e a tela final só abrem com pelo menos um item no pedido
       if (t === 'final' && !prazoFinal && !semPrazo) t = 'prazo';    // o prazo é a última escolha: a tela final só abre depois do OK do prazo (ou do SEGUIR SEM PRAZO)
-      const aberta = t !== 'home' && t !== 'menu' && !emCad && !emFab && !emHist && !emConv;   // a gaveta é do pedido; os cadastros, histórico e conversor têm as telas deles
+      const aberta = t !== 'home' && t !== 'menu' && !emCad && !emFab && !emHist && !emConv && !emConsulta;   // a gaveta é do pedido; os cadastros, histórico, consulta e conversor têm as telas deles
       gaveta.style.transform = '';
       gaveta.classList.toggle('aberta', aberta);
       fundo.classList.toggle('aberta', aberta);
@@ -4177,6 +4269,7 @@
       if (emHist) mostrarHist(); else esconderHist();
       if (emFab) mostrarFab(t); else esconderFab();
       if (emConv) mostrarConv(t); else esconderConv();
+      if (emConsulta) mostrarConsulta(); else esconderConsulta();
       if (t === 'menu') mostrarMenuTab(); else esconderMenuTab();
       if (t === 'home' && gavetaAtrasada) montarGaveta();            // as fábricas mudaram nos cadastros: a gaveta mostra a lista nova
       tela = t;
@@ -4285,6 +4378,13 @@
     function escolher(rep, linhaEl) {
       if (tela !== 'gaveta') return;
       if (navigator.vibrate) navigator.vibrate(10);
+      if (modo === 'consulta') {
+        consultaRep = rep;
+        carregarTabela(rep);
+        history.pushState({ t: 'consulta' }, '');
+        aplicar('consulta');
+        return;
+      }
       if (representada && representada.id !== rep.id) limparPedido();   // outra representada: os produtos são outros, o pedido recomeça
       representada = rep;
       carregarTabela(rep);                                           // já vai buscando os produtos dela enquanto o resto da escolha acontece
@@ -14547,6 +14647,313 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       fecharModalConvCli();
       renderizarListaConv();
       avisar(plural(convertidos, 'código convertido', 'códigos convertidos') + (naoEncontrados ? ' · ' + naoEncontrados + ' não encontrado(s)' : '') + '.');
+    }
+
+    // ---- Consulta Rápida de Preços (Buscar Produto) ----
+    let consultaRep = null;
+    let consultaCamposLista = [{ q: '', escolhido: null }];
+    const telaConsulta = $('telaConsulta');
+    const consultaCamposEl = $('consultaCampos');
+    const consultaFabLogo = $('consultaFabLogo');
+    const consultaFabNome = $('consultaFabNome');
+    const consultaFabStatus = $('consultaFabStatus');
+    const consultaResumo = $('consultaResumo');
+    const consultaCopiar = $('consultaCopiar');
+
+    function buscarProdutosNaRep(rep, txt) {
+      if (!rep || !rep.tabela) return [];
+      const q = alfa(txt);
+      if (!q) return [];
+      const qSemZero = q.replace(/^0+/, '');
+      const base = tabelasProntas[rep.tabela] || [];
+      const achados = [];
+      base.forEach(function (p) {
+        let r = -1;
+        const numSemZero = p._num ? p._num.replace(/^0+/, '') : '';
+        if (p._k === q) r = 0;
+        else if (p._k.indexOf(q) === 0) r = 1;
+        else if (p._num && p._num === q) r = 1.1;
+        else if (p._d && p._d === q) r = 1.2;
+        else if (numSemZero && qSemZero && numSemZero === qSemZero && q.length >= 2) r = 1.25;
+        else if (p._num && p._num.indexOf(q) === 0) r = 1.3;
+        else if (p._d && p._d.indexOf(q) === 0 && q.length >= 2) r = 1.4;
+        else if (numSemZero && qSemZero && numSemZero.indexOf(qSemZero) === 0 && q.length >= 2) r = 1.45;
+        else if (q.length >= 4 && p._k.indexOf(q) !== -1) r = 1.5;
+        else if (q.length >= 3 && p._t.some(function (t) { return t.indexOf(q) === 0; })) r = 2;
+        else if (q.length >= 4 && p._o.indexOf(q) !== -1) r = 3;
+        if (r >= 0) achados.push({ p: p, r: r });
+      });
+      achados.sort(function (a, b) { return a.r - b.r || (a.p._s < b.p._s ? -1 : (a.p._s > b.p._s ? 1 : 0)); });
+      return achados.map(function (x) { return x.p; });
+    }
+
+    function textoPrecoConsulta(p) {
+      if (!p) return 'Sem preço';
+      if (Array.isArray(p.precos) && p.precos.length > 1) {
+        return p.precos.map(function (pr) {
+          return (pr.nomeCurto || pr.nome) + ': ' + (pr.valor != null ? dinheiro(pr.valor) : 'S/ Preço');
+        }).join(' · ');
+      }
+      if (Array.isArray(p.precos) && p.precos.length === 1) {
+        const pr = p.precos[0];
+        return pr.valor != null ? dinheiro(pr.valor) : 'Sem preço';
+      }
+      return p.preco != null ? dinheiro(p.preco) : 'Sem preço';
+    }
+
+    function criarElPrecoConsulta(p) {
+      const wrap = document.createElement('div');
+      wrap.className = 'cons-res-dir';
+      if (Array.isArray(p.precos) && p.precos.length > 1) {
+        const multi = document.createElement('div');
+        multi.className = 'cons-preco-multi';
+        p.precos.forEach(function (pr) {
+          const ln = document.createElement('span');
+          ln.className = 'cons-preco-linha';
+          const sm = document.createElement('small');
+          sm.textContent = (pr.nomeCurto || pr.nome) + ':';
+          ln.appendChild(sm);
+          ln.appendChild(document.createTextNode(pr.valor != null ? dinheiro(pr.valor) : 'S/ Preço'));
+          multi.appendChild(ln);
+        });
+        wrap.appendChild(multi);
+      } else {
+        const val = (Array.isArray(p.precos) && p.precos.length === 1) ? p.precos[0].valor : p.preco;
+        const sp = document.createElement('span');
+        sp.className = 'cons-preco-principal';
+        sp.textContent = val != null ? dinheiro(val) : 'Sem preço';
+        wrap.appendChild(sp);
+      }
+      return wrap;
+    }
+
+    function atualizarResultadosBloco(blocoEl, idx) {
+      const item = consultaCamposLista[idx];
+      const listaEl = blocoEl.querySelector('.cons-res-lista');
+      if (!listaEl || !item) return;
+      listaEl.textContent = '';
+
+      const txt = (item.q || '').trim();
+      if (!consultaRep || !consultaRep.tabela) {
+        listaEl.appendChild(el('div', 'cons-vazio-msg', 'Esta fábrica não possui tabela de preços cadastrada.'));
+        atualizarResumoConsulta();
+        return;
+      }
+      if (tabelaEstado[consultaRep.tabela] === 'carregando') {
+        listaEl.appendChild(el('div', 'cons-vazio-msg', 'Carregando tabela da fábrica...'));
+        atualizarResumoConsulta();
+        return;
+      }
+      if (!txt && !item.escolhido) {
+        atualizarResumoConsulta();
+        return;
+      }
+
+      const matches = item.escolhido ? [item.escolhido] : buscarProdutosNaRep(consultaRep, txt).slice(0, 8);
+      if (!matches.length) {
+        listaEl.appendChild(el('div', 'cons-vazio-msg', 'Nenhum código encontrado para "' + txt + '".'));
+        atualizarResumoConsulta();
+        return;
+      }
+
+      matches.forEach(function (p) {
+        const bt = document.createElement('button');
+        bt.type = 'button';
+        bt.className = 'cons-res-item' + (item.escolhido === p ? ' ativo' : '');
+        const esq = document.createElement('div');
+        esq.className = 'cons-res-esq';
+        esq.appendChild(el('span', 'cons-res-cod', p.cod));
+        if (p.orig) esq.appendChild(el('span', 'cons-res-desc', p.orig));
+        if (p.tn && tabelasDaFabricaMap[consultaRep.tabela] && tabelasDaFabricaMap[consultaRep.tabela].length > 1) {
+          esq.appendChild(el('span', 'cons-res-tab', p.tn));
+        }
+        bt.appendChild(esq);
+        bt.appendChild(criarElPrecoConsulta(p));
+        bt.addEventListener('click', function () {
+          if (item.escolhido === p) {
+            item.escolhido = null;
+          } else {
+            item.escolhido = p;
+            item.q = p.cod;
+            const inp = blocoEl.querySelector('.cons-input');
+            if (inp) inp.value = p.cod;
+          }
+          atualizarResultadosBloco(blocoEl, idx);
+        });
+        listaEl.appendChild(bt);
+      });
+      atualizarResumoConsulta();
+    }
+
+    function atualizarResumoConsulta() {
+      let encontrados = 0;
+      consultaCamposLista.forEach(function (it) {
+        if (it.escolhido) { encontrados++; return; }
+        if (it.q && it.q.trim() && consultaRep) {
+          const m = buscarProdutosNaRep(consultaRep, it.q);
+          if (m.length) encontrados++;
+        }
+      });
+      if (consultaResumo) {
+        consultaResumo.textContent = plural(consultaCamposLista.length, 'busca', 'buscas') + (encontrados ? ' · ' + plural(encontrados, 'preço encontrado', 'preços encontrados') : '');
+      }
+      if (consultaCopiar) consultaCopiar.disabled = encontrados === 0;
+    }
+
+    function renderizarCamposConsulta(focarUltimo) {
+      if (!consultaCamposEl) return;
+      consultaCamposEl.textContent = '';
+      const ehNum = consultaRep && consultaRep.tabela && tabelaEstado[consultaRep.tabela] === 'ok' && soNumeros(consultaRep.tabela);
+
+      consultaCamposLista.forEach(function (item, idx) {
+        const bloco = document.createElement('div');
+        bloco.className = 'cons-bloco';
+
+        const linha = document.createElement('div');
+        linha.className = 'cons-linha-busca';
+
+        const num = el('span', 'cons-num', String(idx + 1));
+        linha.appendChild(num);
+
+        const inp = document.createElement('input');
+        inp.type = 'search';
+        inp.className = 'cons-input';
+        inp.placeholder = 'Digite o código do produto...';
+        inp.autocomplete = 'off';
+        inp.spellcheck = false;
+        inp.inputMode = ehNum ? 'numeric' : 'text';
+        inp.value = item.q || '';
+        inp.addEventListener('input', function () {
+          item.q = inp.value;
+          item.escolhido = null;
+          atualizarResultadosBloco(bloco, idx);
+        });
+        inp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const m = buscarProdutosNaRep(consultaRep, item.q);
+            if (m.length === 1) {
+              item.escolhido = m[0];
+              item.q = m[0].cod;
+              inp.value = m[0].cod;
+              atualizarResultadosBloco(bloco, idx);
+            }
+            if (idx === consultaCamposLista.length - 1 && (item.q || '').trim()) {
+              adicionarCampoConsulta();
+            }
+          }
+        });
+        linha.appendChild(inp);
+
+        if (idx === consultaCamposLista.length - 1) {
+          const btAdd = document.createElement('button');
+          btAdd.type = 'button';
+          btAdd.className = 'cons-add-bt';
+          btAdd.title = 'Buscar mais um código ao mesmo tempo';
+          btAdd.setAttribute('aria-label', 'Adicionar campo de busca');
+          btAdd.textContent = '+';
+          btAdd.addEventListener('click', adicionarCampoConsulta);
+          linha.appendChild(btAdd);
+        }
+
+        if (consultaCamposLista.length > 1) {
+          const btRem = document.createElement('button');
+          btRem.type = 'button';
+          btRem.className = 'cons-rem-bt';
+          btRem.title = 'Remover este campo';
+          btRem.setAttribute('aria-label', 'Remover campo');
+          btRem.textContent = '×';
+          btRem.addEventListener('click', function () {
+            consultaCamposLista.splice(idx, 1);
+            renderizarCamposConsulta(false);
+          });
+          linha.appendChild(btRem);
+        }
+
+        bloco.appendChild(linha);
+
+        const resLista = document.createElement('div');
+        resLista.className = 'cons-res-lista';
+        bloco.appendChild(resLista);
+
+        consultaCamposEl.appendChild(bloco);
+        atualizarResultadosBloco(bloco, idx);
+      });
+
+      if (focarUltimo) {
+        const inputs = consultaCamposEl.querySelectorAll('.cons-input');
+        const ult = inputs[inputs.length - 1];
+        if (ult) setTimeout(function () { ult.focus(); }, 60);
+      }
+      atualizarResumoConsulta();
+    }
+
+    function adicionarCampoConsulta() {
+      consultaCamposLista.push({ q: '', escolhido: null });
+      renderizarCamposConsulta(true);
+    }
+
+    function mostrarConsulta() {
+      if (!telaConsulta || !consultaRep) return;
+      telaConsulta.classList.add('aberta');
+      telaConsulta.setAttribute('aria-hidden', 'false');
+      if (consultaFabLogo) consultaFabLogo.src = consultaRep.logo || '';
+      if (consultaFabNome) consultaFabNome.textContent = consultaRep.nome || 'Fábrica';
+      if (consultaFabStatus) {
+        if (!consultaRep.tabela) consultaFabStatus.textContent = 'Sem tabela cadastrada';
+        else if (tabelaEstado[consultaRep.tabela] === 'ok') {
+          const qtd = (tabelasProntas[consultaRep.tabela] || []).length;
+          consultaFabStatus.textContent = plural(qtd, 'produto disponível', 'produtos disponíveis');
+        } else {
+          consultaFabStatus.textContent = 'Carregando tabela...';
+        }
+      }
+      if (!consultaCamposLista.length) consultaCamposLista = [{ q: '', escolhido: null }];
+      renderizarCamposConsulta(true);
+      garantirTabela(consultaRep).then(function () {
+        if (tela !== 'consulta') return;
+        if (consultaFabStatus && consultaRep && consultaRep.tabela) {
+          const qtd = (tabelasProntas[consultaRep.tabela] || []).length;
+          consultaFabStatus.textContent = tabelaEstado[consultaRep.tabela] === 'ok'
+            ? plural(qtd, 'produto disponível', 'produtos disponíveis')
+            : 'Tabela indisponível';
+        }
+        renderizarCamposConsulta(false);
+      });
+    }
+
+    function esconderConsulta() {
+      if (telaConsulta) {
+        telaConsulta.classList.remove('aberta');
+        telaConsulta.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    if ($('abrirConsulta')) {
+      $('abrirConsulta').addEventListener('click', function () {
+        consultaCamposLista = [{ q: '', escolhido: null }];
+        abrirGaveta('consulta');
+      });
+    }
+    if ($('consultaVoltar')) $('consultaVoltar').addEventListener('click', function () { history.back(); });
+    if ($('consultaTrocarFab')) $('consultaTrocarFab').addEventListener('click', function () { history.back(); });
+    if ($('consultaAddCampoTopo')) $('consultaAddCampoTopo').addEventListener('click', adicionarCampoConsulta);
+    if ($('consultaLimpar')) {
+      $('consultaLimpar').addEventListener('click', function () {
+        consultaCamposLista = [{ q: '', escolhido: null }];
+        renderizarCamposConsulta(true);
+      });
+    }
+    if (consultaCopiar) {
+      consultaCopiar.addEventListener('click', function () {
+        if (!consultaRep) return;
+        const linhas = ['*Consulta de Preços — ' + consultaRep.nome + '*'];
+        consultaCamposLista.forEach(function (it) {
+          const p = it.escolhido || (it.q && it.q.trim() ? buscarProdutosNaRep(consultaRep, it.q)[0] : null);
+          if (p) linhas.push('• ' + p.cod + ' — ' + textoPrecoConsulta(p));
+        });
+        if (linhas.length > 1) copiarTextoSimples(linhas.join('\n'));
+      });
     }
 
     // ---- Eventos do Conversor ----
