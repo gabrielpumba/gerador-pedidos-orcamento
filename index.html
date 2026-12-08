@@ -2582,7 +2582,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v84 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v85 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -3459,8 +3459,9 @@
       <div class="conv-lista-rolagem">
         <ul class="conv-lista" id="convTabsLista"></ul>
       </div>
-      <div class="rodape-cad">
-        <button class="botao" id="convTabsAdicionar" type="button">IMPORTAR TABELA DE CONVERSÃO</button>
+      <div class="rodape-cad" style="display: grid; gap: 8px;">
+        <button class="botao" id="convTabsUsarExistente" type="button" style="background: #FFFFFF; color: var(--grena); border: 2px solid var(--grena);">USAR TABELA JÁ EXISTENTE NO SISTEMA</button>
+        <button class="botao" id="convTabsAdicionar" type="button">IMPORTAR NOVA PLANILHA DE CONVERSÃO</button>
       </div>
     </div>
   </section>
@@ -3648,6 +3649,24 @@
       <button class="dlg-bt dlg-sim" id="btEmailEnviar" type="button">Enviar e-mail</button>
     </div>
     <button class="email-alt-bt" id="btEmailAppExterno" type="button">Ou salvar PDF e abrir no app de e-mail do Windows</button>
+  </div>
+  <div class="dlg modal-conv-cli" id="modalConvExistente" role="dialog" aria-modal="true" aria-labelledby="modalConvExT" hidden>
+    <h3 id="modalConvExT">Usar tabela já existente</h3>
+    <p class="modal-editar-cliente-sub">Aproveite uma tabela de conversão ou tabela de preços que já está salva no sistema, sem precisar subir o arquivo de novo.</p>
+    <div class="modal-email-rolagem">
+      <div>
+        <label class="modal-editar-cliente-rot" for="convExFabDestino">Fábrica de destino (nossa representada)</label>
+        <select class="email-campo" id="convExFabDestino"></select>
+      </div>
+      <div>
+        <label class="modal-editar-cliente-rot" for="convExColNome">Nome da coluna equivalente (ao usar tabela de preços)</label>
+        <input class="email-campo" id="convExColNome" type="text" value="EQUIVALENTE / ORIGINAL" placeholder="Ex: ORIGINAL, DNI, CONCORRENTE...">
+      </div>
+      <div id="convExLista" style="display: grid; gap: 8px; margin-top: 4px;"></div>
+    </div>
+    <div class="dlg-bts">
+      <button class="dlg-bt" id="convExFechar" type="button">Fechar</button>
+    </div>
   </div>
   <div class="dlg modal-conv-cli" id="modalConvCli" role="dialog" aria-modal="true" aria-labelledby="modalConvCliT" hidden>
     <h3 id="modalConvCliT">Importar planilha do cliente</h3>
@@ -4286,6 +4305,7 @@
         return;
       }
       if (modalImpPedidoCli && !modalImpPedidoCli.hidden) { fecharModalImpPedidoCli(); history.pushState({ t: tela }, ''); return; }
+      if (modalConvExistente && !modalConvExistente.hidden) { fecharModalConvExistente(); history.pushState({ t: tela }, ''); return; }
       if (modalConvCli && !modalConvCli.hidden) { fecharModalConvCli(); history.pushState({ t: tela }, ''); return; }
       if (modalEnviarEmail && !modalEnviarEmail.hidden) { fecharModalEnviarEmail(); history.pushState({ t: tela }, ''); return; }
       if (modalEditarCliente && !modalEditarCliente.hidden) { fecharModalEditarCliente(); history.pushState({ t: tela }, ''); return; }
@@ -14047,14 +14067,23 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
           const btAdd = el('button', 'botao', 'ADICIONAR TABELA DE CONVERSÃO');
           btAdd.type = 'button';
           btAdd.style.maxWidth = '340px';
-          btAdd.style.margin = '0 auto';
+          btAdd.style.margin = '0 auto 8px';
           btAdd.addEventListener('click', function () {
             convArquivoModo = 'tabela';
             convArquivo.value = '';
             convArquivo.click();
           });
+          const btEx = el('button', 'botao', 'USAR TABELA JÁ EXISTENTE');
+          btEx.type = 'button';
+          btEx.style.maxWidth = '340px';
+          btEx.style.margin = '0 auto';
+          btEx.style.background = '#FFFFFF';
+          btEx.style.color = 'var(--grena)';
+          btEx.style.border = '2px solid var(--grena)';
+          btEx.addEventListener('click', abrirModalConvExistente);
           convVazio.appendChild(p);
           convVazio.appendChild(btAdd);
+          convVazio.appendChild(btEx);
         }
       } else {
         convVazio.hidden = true;
@@ -15007,6 +15036,152 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
     if (convCopiar) convCopiar.addEventListener('click', function () { copiarTextoSimples(textoExportacaoConv()); });
     if (convCsv) convCsv.addEventListener('click', exportarCsvConv);
     if (convPdf) convPdf.addEventListener('click', gerarPdfConversao);
+
+    const modalConvExistente = $('modalConvExistente');
+    const convExFabDestino = $('convExFabDestino');
+    const convExColNome = $('convExColNome');
+    const convExLista = $('convExLista');
+
+    function fecharModalConvExistente() {
+      if (modalConvExistente) modalConvExistente.hidden = true;
+      if (dlgFundo && (!modalConvCli || modalConvCli.hidden)) dlgFundo.hidden = true;
+    }
+
+    function aplicarConversaoExistente(destId, novaTabelaConv, labelOrigem) {
+      const idCan = idCanonicoConv(destId);
+      if (!idCan) return;
+      const existente = obterTabelaConvDaRep(idCan);
+      function gravarAgora() {
+        const clone = JSON.parse(JSON.stringify(novaTabelaConv));
+        clone.em = Date.now();
+        CONV_TABELAS[idCan] = clone;
+        gruposRepsConv().forEach(function (g) {
+          if (g.id === idCan) {
+            g.reps.forEach(function (r) { if (r.id !== idCan) delete CONV_TABELAS[r.id]; });
+          }
+        });
+        gravarConvTabelas().then(function () {
+          fecharModalConvExistente();
+          convFabAtual = idCan;
+          if (tela === 'convTabs') renderizarConvTabs();
+          if (tela === 'conversor') prepararConversor();
+          avisar('Conversão aplicada em ' + nomeCanonicoConv(idCan) + ' (' + plural(clone.itens.length, 'item', 'itens') + ') usando ' + labelOrigem + '!');
+        });
+      }
+      if (existente && existente.itens && existente.itens.length) {
+        confirmar({
+          titulo: 'Substituir tabela de conversão de ' + nomeCanonicoConv(idCan) + '?',
+          texto: nomeCanonicoConv(idCan) + ' já possui uma tabela De-Para com ' + plural(existente.itens.length, 'item', 'itens') + '. Deseja substituir pela tabela "' + labelOrigem + '"?',
+          sim: 'Substituir',
+          nao: 'Cancelar',
+          perigo: true
+        }).then(function (ok) { if (ok) gravarAgora(); });
+      } else {
+        gravarAgora();
+      }
+    }
+
+    function abrirModalConvExistente() {
+      if (!modalConvExistente || !convExFabDestino || !convExLista) return;
+      convExFabDestino.textContent = '';
+      gruposRepsConv().forEach(function (g) {
+        const op = document.createElement('option');
+        op.value = g.id;
+        op.textContent = g.nome + (g.reps.length > 1 ? ' (todas as regiões)' : '');
+        convExFabDestino.appendChild(op);
+      });
+      if (convFabAtual) convExFabDestino.value = idCanonicoConv(convFabAtual);
+
+      convExLista.textContent = '';
+      convExLista.appendChild(el('div', 'conv-vazio', 'Carregando tabelas do sistema...'));
+      if (dlgFundo) dlgFundo.hidden = false;
+      modalConvExistente.hidden = false;
+
+      carregarContainers().then(function (locais) {
+        convExLista.textContent = '';
+
+        // 1) Tabelas de Conversão já existentes no sistema
+        const convExistentes = [];
+        gruposRepsConv().forEach(function (g) {
+          const tb = obterTabelaConvDaRep(g.id);
+          if (tb && tb.itens && tb.itens.length) convExistentes.push({ g: g, tb: tb });
+        });
+        if (convExistentes.length) {
+          const tit1 = el('div', 'modal-editar-cliente-rot', 'Tabelas de conversão (De-Para) já cadastradas');
+          tit1.style.marginTop = '4px';
+          convExLista.appendChild(tit1);
+          convExistentes.forEach(function (item) {
+            const card = el('div', 'conv-card');
+            card.style.border = '1px solid #E5D9DD';
+            const topo = el('div', 'conv-card-topo');
+            const info = el('div', '');
+            info.appendChild(el('div', 'conv-card-cod', item.g.nome));
+            info.appendChild(el('div', 'conv-card-meta', plural(item.tb.itens.length, 'item', 'itens') + ' · Concorrentes: ' + (item.tb.concorrentes || []).join(', ')));
+            topo.appendChild(info);
+            const bt = el('button', 'conv-rodape-bt', 'Usar esta');
+            bt.type = 'button';
+            bt.addEventListener('click', function () {
+              aplicarConversaoExistente(convExFabDestino.value, item.tb, 'conversão de ' + item.g.nome);
+            });
+            topo.appendChild(bt);
+            card.appendChild(topo);
+            convExLista.appendChild(card);
+          });
+        }
+
+        // 2) Tabelas de Preços já salvas nas fábricas
+        const tit2 = el('div', 'modal-editar-cliente-rot', 'Tabelas de preços já salvas nas fábricas (extrai Código × Equivalente/Descrição)');
+        tit2.style.marginTop = '8px';
+        convExLista.appendChild(tit2);
+
+        let qtdTabsPreco = 0;
+        REPRESENTADAS.concat(Object.keys(FABRICAS).filter(function (id) { return !ehEmbutida(id); }).map(function (id) { return repPorId(id); }).filter(Boolean)).forEach(function (rep) {
+          const cont = locais && locais[rep.id];
+          if (!cont || !Array.isArray(cont.tabelas)) return;
+          cont.tabelas.forEach(function (tb) {
+            if (!tb || !Array.isArray(tb.linhas) || !tb.linhas.length) return;
+            qtdTabsPreco++;
+            const comDesc = tb.linhas.filter(function (r) { return (r[1] && String(r[1]).trim()) || (r[2] && String(r[2]).trim()); }).length;
+            const card = el('div', 'conv-card');
+            card.style.border = '1px solid #E5D9DD';
+            const topo = el('div', 'conv-card-topo');
+            const info = el('div', '');
+            info.appendChild(el('div', 'conv-card-cod', rep.nome + ' — ' + tb.nome));
+            info.appendChild(el('div', 'conv-card-meta', plural(tb.linhas.length, 'produto', 'produtos') + ' (' + plural(comDesc, 'com equivalente/descrição', 'com equivalente/descrição') + ')'));
+            topo.appendChild(info);
+            const bt = el('button', 'conv-rodape-bt', 'Usar tabela');
+            bt.type = 'button';
+            bt.addEventListener('click', function () {
+              const colNome = (convExColNome && convExColNome.value.trim()) ? convExColNome.value.trim().toUpperCase() : 'EQUIVALENTE';
+              const itens = [];
+              tb.linhas.forEach(function (r) {
+                const cod = String(r[0] || '').trim();
+                const eqRaw = String(r[1] || r[2] || '').trim();
+                if (!cod || !eqRaw) return;
+                const eq = {};
+                eq[colNome] = eqRaw;
+                itens.push({ cod: cod, eq: eq });
+              });
+              if (!itens.length) {
+                avisar('Esta tabela só tem o código principal (sem coluna de equivalente ou descrição para converter).');
+                return;
+              }
+              aplicarConversaoExistente(convExFabDestino.value, { concorrentes: [colNome], itens: itens, em: Date.now() }, rep.nome + ' (' + tb.nome + ')');
+            });
+            topo.appendChild(bt);
+            card.appendChild(topo);
+            convExLista.appendChild(card);
+          });
+        });
+
+        if (!qtdTabsPreco && !convExistentes.length) {
+          convExLista.appendChild(el('div', 'conv-vazio', 'Nenhuma tabela encontrada no sistema ainda.'));
+        }
+      });
+    }
+
+    if ($('convTabsUsarExistente')) $('convTabsUsarExistente').addEventListener('click', abrirModalConvExistente);
+    if ($('convExFechar')) $('convExFechar').addEventListener('click', fecharModalConvExistente);
 
     if ($('convTabsAdicionar')) $('convTabsAdicionar').addEventListener('click', function () {
       convArquivoModo = 'tabela';
