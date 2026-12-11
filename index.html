@@ -2582,7 +2582,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v86 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v87 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -8860,6 +8860,10 @@
       m = s.match(/^(LS\d+-(?:AC|PS)-)(VM-AM\s*\/\s*VM-CRI\s*\/\s*TRIC)$/i);
       if (m) {
         return ['VM-AM', 'VM-CRI', 'TRIC'].map(function (c) { return m[1] + c; });
+      }
+      m = s.match(/^(LS\d+-)(\d+MM(?:\s*-\s*[A-Z0-9]+)?(?:\s*\/\s*\d+MM(?:\s*-\s*[A-Z0-9]+)?)+)$/i);
+      if (m) {
+        return m[2].split('/').map(function (c) { return m[1] + c.trim(); });
       }
       m = s.match(/^(.+-)((?:AM|AZ|CRI|VD|VM|FM|BIC|TRI|TRIC)(?:\/(?:AM|AZ|CRI|VD|VM|FM|BIC|TRI|TRIC))+)$/i);
       if (m) {
