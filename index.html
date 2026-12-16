@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v95 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v96 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -4137,6 +4137,59 @@
           frag.appendChild(li);
         });
         modalItensLista.appendChild(frag);
+      } else if (modalItensDados.tipo === 'tabela') {
+        const itens = modalItensDados.itens || [];
+        const pn = modalItensDados.precosNomes || [];
+        const filtrados = q ? itens.filter(function (it) {
+          return normalizar(it.cod || '').includes(q) || normalizar(it.desc || '').includes(q);
+        }) : itens;
+
+        if (modalItensVazio) modalItensVazio.hidden = filtrados.length > 0;
+        if (modalItensSub) {
+          if (q) {
+            modalItensSub.textContent = 'Exibindo ' + filtrados.length + ' de ' + itens.length + ' ' + (itens.length === 1 ? 'produto' : 'produtos');
+          } else {
+            modalItensSub.textContent = modalItensDados.subtitulo || '';
+          }
+        }
+
+        const limiteVer = modalItensDados._limite || 250;
+        const frag = document.createDocumentFragment();
+        filtrados.slice(0, limiteVer).forEach(function (it) {
+          const li = el('li', 'item-aviso-card');
+          const topo = el('div', 'item-aviso-topo');
+          topo.appendChild(el('span', 'badge-cod', it.cod || '—'));
+          let precoTxt = 'Sem preço';
+          let precoSem = true;
+          if (Array.isArray(it.precos) && it.precos.length > 1) {
+            const partes = it.precos.map(function (v, idx) {
+              const rot = (pn[idx] && String(pn[idx]).trim()) || ('Preço ' + (idx + 1));
+              return rot + ': ' + (typeof v === 'number' ? dinheiro(v) : '—');
+            });
+            precoTxt = partes.join(' · ');
+            precoSem = !it.precos.some(function (v) { return typeof v === 'number'; });
+          } else if (typeof it.preco === 'number') {
+            precoTxt = dinheiro(it.preco);
+            precoSem = false;
+          }
+          topo.appendChild(el('span', 'oc-preco' + (precoSem ? ' sem' : ''), precoTxt));
+          li.appendChild(topo);
+          if (it.desc) li.appendChild(el('div', 'item-aviso-desc', it.desc));
+          frag.appendChild(li);
+        });
+        if (filtrados.length > limiteVer) {
+          const liMais = document.createElement('li');
+          const btMais = el('button', 'mais', 'Mostrar mais (' + milhar(filtrados.length - limiteVer) + ' restantes)');
+          btMais.type = 'button';
+          btMais.style.width = '100%';
+          btMais.addEventListener('click', function () {
+            modalItensDados._limite = limiteVer + 250;
+            renderizarItensModal(modalItensBusca ? modalItensBusca.value : '');
+          });
+          liMais.appendChild(btMais);
+          frag.appendChild(liMais);
+        }
+        modalItensLista.appendChild(frag);
       }
     }
 
@@ -4191,6 +4244,24 @@
             let precoTxt = oc.cent !== null && oc.cent !== undefined ? dinheiro(oc.cent) : 'sem preço';
             txt += '  - ' + (oc.linha ? 'Linha ' + oc.linha + ': ' : '') + (oc.desc ? oc.desc + ' — ' : '') + precoTxt + '\n';
           });
+        });
+      } else if (modalItensDados.tipo === 'tabela') {
+        const itens = modalItensDados.itens || [];
+        const pn = modalItensDados.precosNomes || [];
+        txt = (modalItensDados.titulo || 'TABELA') + '\n';
+        if (modalItensDados.subtitulo) txt += modalItensDados.subtitulo + '\n';
+        txt += '----------------------------------------\n';
+        itens.forEach(function (it) {
+          let precoTxt = 'Sem preço';
+          if (Array.isArray(it.precos) && it.precos.length > 1) {
+            precoTxt = it.precos.map(function (v, idx) {
+              const rot = (pn[idx] && String(pn[idx]).trim()) || ('Preço ' + (idx + 1));
+              return rot + ': ' + (typeof v === 'number' ? dinheiro(v) : '—');
+            }).join(' · ');
+          } else if (typeof it.preco === 'number') {
+            precoTxt = dinheiro(it.preco);
+          }
+          txt += (it.cod || '—') + (it.desc ? ' · ' + it.desc : '') + ' — ' + precoTxt + '\n';
         });
       }
       if (!txt) return;
@@ -11490,6 +11561,23 @@
 
       li.appendChild(info);
       const bts = el('div', 'ger-bts');
+      const ver = el('button', 'bt-claro', '');
+      ver.type = 'button';
+      ver.appendChild(ic('buscar'));
+      ver.appendChild(el('span', '', 'Visualizar'));
+      ver.setAttribute('aria-label', 'Visualizar a tabela ' + t.nome + ' de ' + r.nome);
+      ver.addEventListener('click', function () {
+        abrirModalItensTabela({
+          tipo: 'tabela',
+          precosNomes: t.precosNomes || [],
+          itens: (t.linhas || []).map(function (ln) {
+            return { cod: String(ln[0] || ''), desc: String(ln[2] || ln[1] || ''), preco: typeof ln[3] === 'number' ? ln[3] : null, precos: Array.isArray(ln[4]) ? ln[4] : null };
+          }),
+          titulo: r.nome + ' · ' + t.nome,
+          subtitulo: plural((t.linhas || []).length, 'produto', 'produtos')
+        });
+      });
+
       const ren = el('button', 'bt-claro', '');
       ren.type = 'button';
       ren.appendChild(ic('editar'));
@@ -11516,6 +11604,7 @@
       ex.appendChild(el('span', '', 'Excluir'));
       ex.setAttribute('aria-label', 'Excluir a tabela ' + t.nome + ' de ' + r.nome);
       ex.addEventListener('click', function () { pedirExcluirTabela(r, t); });
+      bts.appendChild(ver);
       bts.appendChild(ren);
       bts.appendChild(env);
       bts.appendChild(at);
@@ -11541,13 +11630,35 @@
       if (tabs.length) tabs.forEach(function (t) { ul.appendChild(criarLinhaTab(r, t)); });
       else {
         const appLi = el('li', 'ger-app', 'Esta tabela já vem junto com o app. ');
+        const btsApp = el('div', 'ger-bts');
+        btsApp.style.marginTop = '8px';
+        const btVerApp = el('button', 'bt-claro', '');
+        btVerApp.type = 'button';
+        btVerApp.appendChild(ic('buscar'));
+        btVerApp.appendChild(el('span', '', 'Visualizar'));
+        btVerApp.addEventListener('click', function () {
+          garantirTabela(r).then(function () {
+            const ps = tabelasProntas[r.tabela] || [];
+            const pn = (tabelasDaFabricaMap[r.tabela] && tabelasDaFabricaMap[r.tabela][0] && tabelasDaFabricaMap[r.tabela][0].precosNomes) || [];
+            abrirModalItensTabela({
+              tipo: 'tabela',
+              precosNomes: pn,
+              itens: ps.map(function (p) {
+                return { cod: p.cod, desc: p.orig || '', preco: p.preco, precos: Array.isArray(p.precos) ? p.precos.map(function (pr) { return pr.valor; }) : null };
+              }),
+              titulo: r.nome + ' · Tabela do app',
+              subtitulo: plural(ps.length, 'produto', 'produtos')
+            });
+          });
+        });
         const btEnvApp = el('button', 'bt-claro', '');
         btEnvApp.type = 'button';
-        btEnvApp.style.marginTop = '8px';
         btEnvApp.appendChild(ic('enviar'));
         btEnvApp.appendChild(el('span', '', 'Enviar para cliente'));
         btEnvApp.addEventListener('click', function () { abrirModalEnviarTabela(r.id, null); });
-        appLi.appendChild(btEnvApp);
+        btsApp.appendChild(btVerApp);
+        btsApp.appendChild(btEnvApp);
+        appLi.appendChild(btsApp);
         ul.appendChild(appLi);
       }
       li.appendChild(ul);
