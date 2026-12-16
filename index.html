@@ -2536,9 +2536,6 @@
         <img class="logo" src="logo-okada.webp" width="1000" height="317" alt="Okada 1989" decoding="async" fetchpriority="high">
         <span class="subtitulo">REPRESENTAÇÕES</span>
       </header>
-      <div class="saudacao">
-        <p>O que vamos fazer agora?</p>
-      </div>
     </div>
 
     <div class="home-baixo">
@@ -2582,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v92 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v93 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -15625,7 +15622,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'tabela-' + normalizar(dados.rep.nome).replace(/[^a-z0-9]+/g, '-') + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.download = 'tabela_' + normalizar(dados.rep.nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.csv';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
         avisar('Planilha Excel (CSV) da tabela baixada!');
@@ -15640,7 +15637,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
         avisar('Gerando PDF da tabela…');
         return Promise.all([logoParaJpeg(LOGO_OKADA, 140), logoParaJpeg(dados.rep.logo, 92)]).then(function (lgs) {
           const bytes = montarPdfTabelaClienteBytes(lgs[0], lgs[1], dados, cli);
-          const nomeArq = 'TABELA_' + palavrasDoNome(dados.rep.nome).join('-') + '_' + new Date().toISOString().slice(0, 10) + '.pdf';
+          const nomeArq = 'tabela_' + normalizar(dados.rep.nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf';
           fecharModalEnviarTabela();
           abrirVerPdf({
             bytes: bytes,
