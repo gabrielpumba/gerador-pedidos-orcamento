@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v97 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v98 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -15468,23 +15468,42 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       if (!envTabCli) return;
       const atual = envTabCli.value;
       envTabCli.textContent = '';
-      const opNenhum = document.createElement('option');
-      opNenhum.value = '';
-      opNenhum.textContent = '— Sem cliente específico (tabela geral) —';
-      envTabCli.appendChild(opNenhum);
       const q = normalizar(filtro || '');
       const dg = dig(filtro || '');
-      CADASTRO.filter(function (c) {
+      const filtrados = CADASTRO.filter(function (c) {
         if (!q && !dg) return true;
-        return (c._nomeN && c._nomeN.indexOf(q) !== -1) || (dg && c._cnpj && c._cnpj.indexOf(dg) !== -1);
-      }).slice(0, 200).forEach(function (c) {
+        return (c._nomeN && c._nomeN.indexOf(q) !== -1) ||
+               (c._fantN && c._fantN.indexOf(q) !== -1) ||
+               (dg && c._cnpj && c._cnpj.indexOf(dg) !== -1);
+      }).slice(0, 200);
+
+      filtrados.forEach(function (c) {
         const op = document.createElement('option');
         op.value = c.id;
         op.textContent = c.nome + (c.cidade ? ' · ' + c.cidade + (c.uf ? '/' + c.uf : '') : '');
         envTabCli.appendChild(op);
       });
-      if (atual && Array.from(envTabCli.options).some(function (o) { return o.value === atual; })) {
-        envTabCli.value = atual;
+
+      const opNenhum = document.createElement('option');
+      opNenhum.value = '';
+      opNenhum.textContent = (q || dg) && !filtrados.length
+        ? '— Nenhum cliente encontrado (tabela geral) —'
+        : '— Sem cliente específico (tabela geral) —';
+
+      if ((q || dg) && filtrados.length) {
+        envTabCli.appendChild(opNenhum);
+        if (atual && filtrados.some(function (c) { return c.id === atual; })) {
+          envTabCli.value = atual;
+        } else {
+          envTabCli.value = filtrados[0].id;
+        }
+      } else {
+        envTabCli.insertBefore(opNenhum, envTabCli.firstChild);
+        if (atual && filtrados.some(function (c) { return c.id === atual; })) {
+          envTabCli.value = atual;
+        } else {
+          envTabCli.value = '';
+        }
       }
     }
 
