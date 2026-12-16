@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.2 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.3 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -12595,11 +12595,41 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       avisar(aoEnviar ? 'PDF salvo em Downloads. Anexe no WhatsApp.' : 'PDF salvo na pasta Downloads.');
     }
     let finCompartilhando = false;                               // a lista de aplicativos está aberta: outro toque não abre uma segunda
-    function compartilharPdf() {                                 // celular: a lista de aplicativos já abre com o PDF anexado; no PC ou com WhatsApp do cliente cadastrado, abre direto na conversa
+    function copiarPdfParaWhatsappPC(nome, bytes, aoTerminar) {
+      if (!bytes) { aoTerminar(false); return; }
+      fetchComTimeout('/api/copiar_pdf_clipboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome: nome || 'documento.pdf', pdfBase64: bytesParaBase64(bytes) })
+      }, 4000).then(function (res) {
+        return res.ok ? res.json() : { ok: false };
+      }).then(function (d) {
+        aoTerminar(!!(d && d.ok));
+      }).catch(function () {
+        aoTerminar(false);
+      });
+    }
+    function compartilharPdf() {                                 // no PC: copia o PDF direto para a área de transferência (Ctrl+V) sem abrir "Salvar como" do Edge, e abre o WhatsApp na conversa do cliente
       if (!finPdf) return;
       const numCli = numeroWhatsappCliente(distribuidoraEscolhida, distribuidoraEscolhida ? distribuidoraEscolhida.nome : '');
       const ehCelular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
       if (numCli || !ehCelular) {
+        if (!ehCelular && finPdf.bytes) {
+          copiarPdfParaWhatsappPC(finPdf.nome, finPdf.bytes, function (ok) {
+            if (ok) {
+              marcarEnviado();
+              try {
+                const cliNome = distribuidoraEscolhida ? distribuidoraEscolhida.nome : '';
+                window.open(urlWhatsappCliente(distribuidoraEscolhida, cliNome, textoDoEnvio()), '_blank', 'noopener');
+              } catch (e) {}
+              avisar('PDF copiado! Aperte Ctrl + V no WhatsApp para anexar o arquivo.');
+            } else {
+              salvarPdf(true);
+              abrirWhatsappWeb();
+            }
+          });
+          return;
+        }
         salvarPdf(true);
         abrirWhatsappWeb();
         return;
@@ -13417,24 +13447,17 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
           if (copiouPdf) avisar('PDF copiado! Aperte Ctrl + V no WhatsApp para anexar o arquivo.');
         } catch (e) { /* tudo bem */ }
       }
-      function plano() {                                         // no PC: copia o PDF para a área de transferência (Ctrl+V) sem sujar a pasta Downloads e abre o WhatsApp direto na conversa
-        if (vp.o.pularSalvarAoEnviar) {
-          fetchComTimeout('/api/copiar_pdf_clipboard', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nome: r.nome || 'tabela.pdf', pdfBase64: bytesParaBase64(bytes) })
-          }, 4000).then(function (res) {
-            return res.ok ? res.json() : { ok: false };
-          }).then(function (d) {
-            if (d && d.ok) {
+      function plano() {                                         // no PC: copia o PDF para a área de transferência (Ctrl+V) sem abrir "Salvar como" do Edge e abre o WhatsApp direto na conversa
+        const ehCel = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        if (!ehCel || vp.o.pularSalvarAoEnviar) {
+          copiarPdfParaWhatsappPC(r.nome || 'documento.pdf', bytes, function (ok) {
+            if (ok) {
               abrirZapDireto(true);
             } else {
-              regSalvar(r, bytes, true);
+              if (!vp.o.pularSalvarAoEnviar) regSalvar(r, bytes, true);
+              else avisar('Feche e abra o programa uma vez para ativar o Ctrl+V sem salvar no PC.');
               abrirZapDireto(false);
             }
-          }).catch(function () {
-            regSalvar(r, bytes, true);
-            abrirZapDireto(false);
           });
           return;
         }
