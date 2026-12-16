@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.4 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.5 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -13754,12 +13754,13 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
         if (!vp || !vp.o || !vp.o.bytes) return;
         const r = vp.o.registro || (vp.o.nomeArquivo ? null : (finPdf ? { nome: finPdf.nome, numero: finPdf.numero, fab: (representada ? representada.nome : ''), cli: (distribuidoraEscolhida ? distribuidoraEscolhida.nome : ''), ts: Date.now() } : null));
         const nomePdf = vp.o.nomeArquivo || (r && r.nome) || ((vp.o.titulo ? vp.o.titulo.replace(/[^\w\d\-_ ]/g, '_') : 'Pedido') + '.pdf');
-        const cliNome = (r && r.cli) || (distribuidoraEscolhida ? distribuidoraEscolhida.nome : '');
-        const fabNome = (r && r.fab) || (representada ? representada.nome : '');
+        const cliNome = vp.o.clienteNome || (r && r.cli) || (distribuidoraEscolhida ? distribuidoraEscolhida.nome : '');
+        const fabNome = vp.o.fabNome || (r && r.fab) || (representada ? representada.nome : '');
+        const distObj = vp.o.distribuidora || (r && r.distribuidora) || null;
         const cliCad = CADASTRO.find(function (c) { return (c.nome || '').toLowerCase().trim() === (cliNome || '').toLowerCase().trim(); });
         const sugEmails = [];
-        if (r && r.distribuidora && r.distribuidora.email) sugEmails.push(r.distribuidora.email);
-        if (r && r.distribuidora && r.distribuidora.emailNfe) sugEmails.push(r.distribuidora.emailNfe);
+        if (distObj && distObj.email) sugEmails.push(distObj.email);
+        if (distObj && distObj.emailNfe) sugEmails.push(distObj.emailNfe);
         if (cliCad && cliCad.email) sugEmails.push(cliCad.email);
         if (cliCad && cliCad.emailNfe) sugEmails.push(cliCad.emailNfe);
         const assunto = vp.o.nomeArquivo ? (vp.o.titulo + (vp.o.sub ? ' - ' + vp.o.sub : '')) : ((r && r.numero ? rotuloReg(r) + ' Nº ' + r.numero : (vp.o.titulo || 'Pedido')) + (fabNome ? ' - ' + fabNome : '') + (cliNome ? ' - ' + cliNome : ''));
@@ -13768,7 +13769,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
           bytes: vp.o.bytes,
           nomePdf: nomePdf,
           assunto: assunto,
-          mensagem: 'Olá,\n\nSegue em anexo o documento:\n\n' + texto,
+          mensagem: vp.o.mensagemEmail || ('Olá,\n\nSegue em anexo o documento:\n\n' + texto),
           emailsSugeridos: sugEmails
         });
       });
@@ -15902,6 +15903,10 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
           fecharModalEnviarTabela();
           const tabLimpo = nomeTabelaLimpo(dados.rep.nome, dados.tituloTab);
           const subLimpo = [tabLimpo, cli ? cli.nome : ''].filter(Boolean).join(' · ');
+          const refTab = tabLimpo ? (/^tabela\b/i.test(tabLimpo) ? tabLimpo : ('tabela ' + tabLimpo)) : 'tabela de preços';
+          const msgTabela = 'Olá' + (cli && cli.nome && cli.nome !== 'Cliente' ? ', ' + cli.nome : '') +
+            '\n\nComo solicitado, segue a ' + refTab + ' da ' + dados.rep.nome +
+            '\n\nEstamos à disposição para qualquer dúvida';
           abrirVerPdf({
             bytes: bytes,
             titulo: 'Tabela · ' + dados.rep.nome,
@@ -15912,7 +15917,8 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
             clienteNome: cli ? cli.nome : '',
             fabNome: dados.rep.nome,
             distribuidora: cli || null,
-            textoEnvio: 'Tabela de Preços · ' + dados.rep.nome + (tabLimpo ? (' (' + tabLimpo + ')') : '') + (cli ? ('\nCliente: ' + cli.nome) : '') + '\nOkada Representações'
+            textoEnvio: msgTabela,
+            mensagemEmail: msgTabela
           });
         });
       }).catch(function (e) {
