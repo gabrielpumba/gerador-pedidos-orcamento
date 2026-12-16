@@ -2582,7 +2582,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v91 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v92 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -3524,7 +3524,11 @@
       </button>
       <button class="menu-op" id="menuGer" type="button">
         <span class="menu-ic"><svg class="ic" aria-hidden="true"><use href="#i-planilha"/></svg></span>
-        <span class="menu-tx"><strong>Gerenciar tabelas</strong><small>Atualizar ou excluir as tabelas</small></span>
+        <span class="menu-tx"><strong>Gerenciar tabelas</strong><small>Atualizar, renomear, enviar ou excluir tabelas</small></span>
+      </button>
+      <button class="menu-op" id="menuEnviarTab" type="button">
+        <span class="menu-ic"><svg class="ic" aria-hidden="true"><use href="#i-enviar"/></svg></span>
+        <span class="menu-tx"><strong>Enviar tabela para cliente</strong><small>Gerar PDF ou Excel de qualquer tabela para enviar por e-mail ou WhatsApp</small></span>
       </button>
     </div>
     <div class="dlg-bts"><button class="dlg-bt" id="menuFechar" type="button">Fechar</button></div>
@@ -3649,6 +3653,41 @@
       <button class="dlg-bt dlg-sim" id="btEmailEnviar" type="button">Enviar e-mail</button>
     </div>
     <button class="email-alt-bt" id="btEmailAppExterno" type="button">Ou salvar PDF e abrir no app de e-mail do Windows</button>
+  </div>
+  <div class="dlg modal-conv-cli" id="modalRenomearTab" role="dialog" aria-modal="true" aria-labelledby="modalRenTabT" hidden>
+    <h3 id="modalRenTabT">Renomear tabela</h3>
+    <p class="modal-editar-cliente-sub" id="modalRenTabSub">Digite o novo nome para esta tabela:</p>
+    <div style="margin: 8px 0 12px;">
+      <input class="email-campo" id="renTabInput" type="text" maxlength="40" placeholder="Nome da tabela..." autocomplete="off">
+    </div>
+    <div class="dlg-bts">
+      <button class="dlg-bt" id="renTabCancelar" type="button">Cancelar</button>
+      <button class="dlg-bt pri" id="renTabSalvar" type="button">Salvar nome</button>
+    </div>
+  </div>
+  <div class="dlg modal-conv-cli" id="modalEnviarTabela" role="dialog" aria-modal="true" aria-labelledby="modalEnvTabT" hidden>
+    <h3 id="modalEnvTabT">Enviar tabela para cliente</h3>
+    <p class="modal-editar-cliente-sub">Escolha a fábrica e a tabela que deseja gerar em PDF ou Excel para enviar ao cliente.</p>
+    <div class="modal-email-rolagem">
+      <div>
+        <label class="modal-editar-cliente-rot" for="envTabFab">Fábrica</label>
+        <select class="email-campo" id="envTabFab"></select>
+      </div>
+      <div>
+        <label class="modal-editar-cliente-rot" for="envTabQual">Tabela</label>
+        <select class="email-campo" id="envTabQual"></select>
+      </div>
+      <div>
+        <label class="modal-editar-cliente-rot" for="envTabCliBusca">Cliente (opcional — coloca o nome no PDF e sugere o e-mail)</label>
+        <input class="email-campo" id="envTabCliBusca" type="search" placeholder="Filtrar cliente por nome ou CNPJ..." autocomplete="off" style="margin-bottom: 6px;">
+        <select class="email-campo" id="envTabCli"></select>
+      </div>
+    </div>
+    <div class="dlg-bts" style="flex-wrap: wrap;">
+      <button class="dlg-bt" id="envTabFechar" type="button">Fechar</button>
+      <button class="dlg-bt" id="envTabCsv" type="button" style="background: #ECFDF5; color: #065F46; border-color: #A7F3D0;">Baixar Excel (CSV)</button>
+      <button class="dlg-bt pri" id="envTabPdf" type="button">Gerar PDF / Enviar</button>
+    </div>
   </div>
   <div class="dlg modal-conv-cli" id="modalConvExistente" role="dialog" aria-modal="true" aria-labelledby="modalConvExT" hidden>
     <h3 id="modalConvExT">Usar tabela já existente</h3>
@@ -4305,6 +4344,8 @@
         return;
       }
       if (modalImpPedidoCli && !modalImpPedidoCli.hidden) { fecharModalImpPedidoCli(); history.pushState({ t: tela }, ''); return; }
+      if (modalRenomearTab && !modalRenomearTab.hidden) { fecharModalRenomearTab(); history.pushState({ t: tela }, ''); return; }
+      if (modalEnviarTabela && !modalEnviarTabela.hidden) { fecharModalEnviarTabela(); history.pushState({ t: tela }, ''); return; }
       if (modalConvExistente && !modalConvExistente.hidden) { fecharModalConvExistente(); history.pushState({ t: tela }, ''); return; }
       if (modalConvCli && !modalConvCli.hidden) { fecharModalConvCli(); history.pushState({ t: tela }, ''); return; }
       if (modalEnviarEmail && !modalEnviarEmail.hidden) { fecharModalEnviarEmail(); history.pushState({ t: tela }, ''); return; }
@@ -11452,6 +11493,20 @@
 
       li.appendChild(info);
       const bts = el('div', 'ger-bts');
+      const ren = el('button', 'bt-claro', '');
+      ren.type = 'button';
+      ren.appendChild(ic('editar'));
+      ren.appendChild(el('span', '', 'Renomear'));
+      ren.setAttribute('aria-label', 'Renomear a tabela ' + t.nome + ' de ' + r.nome);
+      ren.addEventListener('click', function () { abrirModalRenomearTab(r, t); });
+
+      const env = el('button', 'bt-claro', '');
+      env.type = 'button';
+      env.appendChild(ic('enviar'));
+      env.appendChild(el('span', '', 'Enviar'));
+      env.setAttribute('aria-label', 'Enviar a tabela ' + t.nome + ' de ' + r.nome + ' para cliente');
+      env.addEventListener('click', function () { abrirModalEnviarTabela(r.id, t.id); });
+
       const at = el('button', 'bt-claro', '');
       at.type = 'button';
       at.appendChild(ic('atualizar'));
@@ -11464,6 +11519,8 @@
       ex.appendChild(el('span', '', 'Excluir'));
       ex.setAttribute('aria-label', 'Excluir a tabela ' + t.nome + ' de ' + r.nome);
       ex.addEventListener('click', function () { pedirExcluirTabela(r, t); });
+      bts.appendChild(ren);
+      bts.appendChild(env);
       bts.appendChild(at);
       bts.appendChild(ex);
       li.appendChild(bts);
@@ -11485,7 +11542,17 @@
       li.appendChild(topo);
       const ul = el('ul', 'ger-tabs');
       if (tabs.length) tabs.forEach(function (t) { ul.appendChild(criarLinhaTab(r, t)); });
-      else ul.appendChild(el('li', 'ger-app', 'Esta tabela já vem junto com o app. Para usar uma tabela sua no lugar, toque em ADICIONAR TABELA.'));
+      else {
+        const appLi = el('li', 'ger-app', 'Esta tabela já vem junto com o app. ');
+        const btEnvApp = el('button', 'bt-claro', '');
+        btEnvApp.type = 'button';
+        btEnvApp.style.marginTop = '8px';
+        btEnvApp.appendChild(ic('enviar'));
+        btEnvApp.appendChild(el('span', '', 'Enviar para cliente'));
+        btEnvApp.addEventListener('click', function () { abrirModalEnviarTabela(r.id, null); });
+        appLi.appendChild(btEnvApp);
+        ul.appendChild(appLi);
+      }
       li.appendChild(ul);
       return li;
     }
@@ -11553,9 +11620,18 @@
       if (tela === 'menu') history.back();
     });
     $('menuGer').addEventListener('click', function () { abrirTabelas(null); });
+    if ($('menuEnviarTab')) {
+      $('menuEnviarTab').addEventListener('click', function () {
+        if (tela === 'menu') history.back();
+        setTimeout(function () { abrirModalEnviarTabela(null, null); }, 120);
+      });
+    }
     $('menuFechar').addEventListener('click', function () { if (tela === 'menu') history.back(); });
     dlgFundo.addEventListener('click', function () {
       if (modalImpPedidoCli && !modalImpPedidoCli.hidden) { fecharModalImpPedidoCli(); return; }
+      if (modalRenomearTab && !modalRenomearTab.hidden) { fecharModalRenomearTab(); return; }
+      if (modalEnviarTabela && !modalEnviarTabela.hidden) { fecharModalEnviarTabela(); return; }
+      if (modalConvExistente && !modalConvExistente.hidden) { fecharModalConvExistente(); return; }
       if (modalConvCli && !modalConvCli.hidden) { fecharModalConvCli(); return; }
       if (modalEnviarEmail && !modalEnviarEmail.hidden) { fecharModalEnviarEmail(); return; }
       if (modalEditarCliente && !modalEditarCliente.hidden) { fecharModalEditarCliente(); return; }
@@ -15186,6 +15262,403 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
 
     if ($('convTabsUsarExistente')) $('convTabsUsarExistente').addEventListener('click', abrirModalConvExistente);
     if ($('convExFechar')) $('convExFechar').addEventListener('click', fecharModalConvExistente);
+
+    // ---- Renomear tabela em Gerenciar Tabelas ----
+    const modalRenomearTab = $('modalRenomearTab');
+    const modalRenTabSub = $('modalRenTabSub');
+    const renTabInput = $('renTabInput');
+    let renTabAlvo = null;
+
+    function fecharModalRenomearTab() {
+      if (modalRenomearTab) modalRenomearTab.hidden = true;
+      renTabAlvo = null;
+      if (dlgFundo && (!modalEnviarTabela || modalEnviarTabela.hidden) && (!modalConvExistente || modalConvExistente.hidden) && (!modalConvCli || modalConvCli.hidden)) {
+        dlgFundo.hidden = true;
+      }
+    }
+
+    function abrirModalRenomearTab(r, t) {
+      if (!modalRenomearTab || !renTabInput || !r || !t) return;
+      renTabAlvo = { fabId: r.id, tabId: t.id, fabNome: r.nome };
+      if (modalRenTabSub) modalRenTabSub.textContent = r.nome + ' — digite o novo nome da tabela:';
+      renTabInput.value = t.nome || '';
+      if (dlgFundo) dlgFundo.hidden = false;
+      modalRenomearTab.hidden = false;
+      setTimeout(function () { renTabInput.focus(); renTabInput.select(); }, 50);
+    }
+
+    function salvarRenomearTab() {
+      if (!renTabAlvo || !renTabInput) return;
+      const novoNome = texto(renTabInput.value, 40);
+      if (!novoNome) { renTabInput.focus(); return; }
+      const { fabId, tabId } = renTabAlvo;
+      lerContFab(fabId).then(function (cont) {
+        if (!cont || !Array.isArray(cont.tabelas)) throw new Error('sem');
+        const tabelas = cont.tabelas.slice();
+        const i = tabelas.findIndex(function (tb) { return tb.id === tabId; });
+        if (i === -1) throw new Error('sem');
+        tabelas[i] = Object.assign({}, tabelas[i], { nome: novoNome, em: Date.now() });
+        return gravarTabelasFab(fabId, tabelas);
+      }).then(function () {
+        fecharModalRenomearTab();
+        if (tela === 'tabelas') renderizarTabelas();
+        if (fform) desenharTabelaCard();
+        avisar('Nome da tabela atualizado para “' + novoNome + '”!');
+      }).catch(function () {
+        avisar('Não consegui renomear a tabela. Tente de novo.');
+      });
+    }
+
+    if ($('renTabCancelar')) $('renTabCancelar').addEventListener('click', fecharModalRenomearTab);
+    if ($('renTabSalvar')) $('renTabSalvar').addEventListener('click', salvarRenomearTab);
+    if (renTabInput) renTabInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); salvarRenomearTab(); }
+    });
+
+    // ---- Enviar Tabela para Cliente (PDF / E-mail / WhatsApp / Excel) ----
+    const modalEnviarTabela = $('modalEnviarTabela');
+    const envTabFab = $('envTabFab');
+    const envTabQual = $('envTabQual');
+    const envTabCliBusca = $('envTabCliBusca');
+    const envTabCli = $('envTabCli');
+    let envTabContCache = {};
+
+    function fecharModalEnviarTabela() {
+      if (modalEnviarTabela) modalEnviarTabela.hidden = true;
+      if (dlgFundo && (!modalRenomearTab || modalRenomearTab.hidden) && (!modalConvExistente || modalConvExistente.hidden) && (!modalConvCli || modalConvCli.hidden)) {
+        dlgFundo.hidden = true;
+      }
+    }
+
+    function preencherClientesEnvTab(filtro) {
+      if (!envTabCli) return;
+      const atual = envTabCli.value;
+      envTabCli.textContent = '';
+      const opNenhum = document.createElement('option');
+      opNenhum.value = '';
+      opNenhum.textContent = '— Sem cliente específico (tabela geral) —';
+      envTabCli.appendChild(opNenhum);
+      const q = normalizar(filtro || '');
+      const dg = dig(filtro || '');
+      CADASTRO.filter(function (c) {
+        if (!q && !dg) return true;
+        return (c._nomeN && c._nomeN.indexOf(q) !== -1) || (dg && c._cnpj && c._cnpj.indexOf(dg) !== -1);
+      }).slice(0, 200).forEach(function (c) {
+        const op = document.createElement('option');
+        op.value = c.id;
+        op.textContent = c.nome + (c.cidade ? ' · ' + c.cidade + (c.uf ? '/' + c.uf : '') : '');
+        envTabCli.appendChild(op);
+      });
+      if (atual && Array.from(envTabCli.options).some(function (o) { return o.value === atual; })) {
+        envTabCli.value = atual;
+      }
+    }
+
+    function preencherTabelasEnvTab(fabId, tabIdPreferida) {
+      if (!envTabQual) return;
+      envTabQual.textContent = '';
+      const rep = repPorId(fabId);
+      const cont = envTabContCache[fabId];
+      if (cont && Array.isArray(cont.tabelas) && cont.tabelas.length) {
+        if (cont.tabelas.length > 1) {
+          const opAll = document.createElement('option');
+          opAll.value = '__all__';
+          opAll.textContent = 'Todas as tabelas de ' + (rep ? rep.nome : fabId) + ' (' + cont.tabelas.length + ')';
+          envTabQual.appendChild(opAll);
+        }
+        cont.tabelas.forEach(function (tb) {
+          const op = document.createElement('option');
+          op.value = tb.id;
+          op.textContent = tb.nome + ' (' + plural(tb.n || tb.linhas.length, 'item', 'itens') + ')';
+          envTabQual.appendChild(op);
+        });
+        if (tabIdPreferida && Array.from(envTabQual.options).some(function (o) { return o.value === tabIdPreferida; })) {
+          envTabQual.value = tabIdPreferida;
+        }
+      } else if (rep && rep.tabelaApp) {
+        const opApp = document.createElement('option');
+        opApp.value = '__app__';
+        opApp.textContent = 'Tabela do app (' + rep.nome + ')';
+        envTabQual.appendChild(opApp);
+      } else {
+        const opSem = document.createElement('option');
+        opSem.value = '';
+        opSem.textContent = 'Nenhuma tabela cadastrada';
+        envTabQual.appendChild(opSem);
+      }
+    }
+
+    function abrirModalEnviarTabela(fabIdPref, tabIdPref) {
+      if (!modalEnviarTabela || !envTabFab) return;
+      if (envTabCliBusca) envTabCliBusca.value = '';
+      preencherClientesEnvTab('');
+      envTabFab.textContent = '';
+      const fabsComTab = REPS.filter(function (r) { return (r.tabs && r.tabs.length) || r.tabelaApp; });
+      if (!fabsComTab.length) {
+        avisar('Nenhuma fábrica possui tabela cadastrada ainda.');
+        return;
+      }
+      fabsComTab.forEach(function (r) {
+        const op = document.createElement('option');
+        op.value = r.id;
+        op.textContent = r.nome;
+        envTabFab.appendChild(op);
+      });
+      if (fabIdPref && Array.from(envTabFab.options).some(function (o) { return o.value === fabIdPref; })) {
+        envTabFab.value = fabIdPref;
+      }
+      if (dlgFundo) dlgFundo.hidden = false;
+      modalEnviarTabela.hidden = false;
+
+      carregarContainers().then(function (locais) {
+        envTabContCache = locais || {};
+        preencherTabelasEnvTab(envTabFab.value, tabIdPref);
+      });
+    }
+
+    function obterDadosTabelaParaEnvio() {
+      const fabId = envTabFab ? envTabFab.value : '';
+      const tabVal = envTabQual ? envTabQual.value : '';
+      const rep = repPorId(fabId);
+      if (!rep || !tabVal) return Promise.resolve(null);
+
+      const cont = envTabContCache[fabId];
+      if (tabVal === '__app__') {
+        return garantirTabela(rep).then(function () {
+          const ps = tabelasProntas[rep.tabela] || [];
+          const pn = (tabelasDaFabricaMap[rep.tabela] && tabelasDaFabricaMap[rep.tabela][0] && tabelasDaFabricaMap[rep.tabela][0].precosNomes) || [];
+          const linhas = ps.map(function (p) {
+            return {
+              cod: p.cod,
+              desc: p.orig || '',
+              preco: p.preco,
+              precos: Array.isArray(p.precos) ? p.precos.map(function (pr) { return pr.valor; }) : null
+            };
+          });
+          return { rep: rep, tituloTab: 'Tabela ' + rep.nome, secoes: [{ nome: 'Tabela ' + rep.nome, precosNomes: pn, linhas: linhas }] };
+        });
+      }
+
+      if (!cont || !Array.isArray(cont.tabelas)) return Promise.resolve(null);
+      const tbs = tabVal === '__all__' ? cont.tabelas : cont.tabelas.filter(function (tb) { return tb.id === tabVal; });
+      if (!tbs.length) return Promise.resolve(null);
+      const tituloTab = tbs.length === 1 ? tbs[0].nome : ('Todas as tabelas (' + tbs.length + ')');
+      const secoes = tbs.map(function (tb) {
+        return {
+          nome: tb.nome,
+          precosNomes: tb.precosNomes || [],
+          linhas: (tb.linhas || []).map(function (r) {
+            return {
+              cod: String(r[0] || ''),
+              desc: String(r[2] || r[1] || ''),
+              preco: typeof r[3] === 'number' ? r[3] : null,
+              precos: Array.isArray(r[4]) ? r[4] : null
+            };
+          })
+        };
+      });
+      return Promise.resolve({ rep: rep, tituloTab: tituloTab, secoes: secoes });
+    }
+
+    function montarPdfTabelaClienteBytes(logoEmpresa, logoFabrica, dados, cli) {
+      const rep = dados.rep;
+      const dataHoje = new Date();
+      const doc = new PdfDoc('Tabela de Preços - ' + rep.nome + ' - ' + dados.tituloTab, 'Okada Representações');
+      const fx = pdfFonte('x'), fb = pdfFonte('b'), fm = pdfFonte('m');
+
+      function novaFolhaTab(primeira, secao) {
+        const pg = doc.novaPagina();
+        let y = 0;
+        if (primeira) {
+          const lw = 98;
+          pg.caixa(0, 0, PDF_L, 6, { preencher: PDF_COR.grena });
+          if (logoEmpresa) pg.imagem(logoEmpresa, PDF_ME, 16, lw, 50);
+          else pg.texto('OKADA', PDF_ME, 48, { fonte: 'x', tam: 27, cor: PDF_COR.grena });
+          const xc = PDF_ME + lw + 18;
+          pg.linha(xc - 9, 19, xc - 9, 63, PDF_COR.linha, 0.8);
+          [['Fone', PDF_EMPRESA.fone], ['Celular', PDF_EMPRESA.celular], ['E-mail', PDF_EMPRESA.email], ['Cidade', PDF_EMPRESA.cidade]].forEach(function (par, i) {
+            pg.texto(par[0], xc, 26.5 + i * 11.4, { fonte: 'm', tam: 7, cor: PDF_COR.tinta2 });
+            pg.texto(par[1], xc + 34, 26.5 + i * 11.4, { fonte: 'b', tam: 7.6, cor: PDF_COR.tinta });
+          });
+          pg.texto('TABELA DE PREÇOS', PDF_L - PDF_MD, 28, { fonte: 'x', tam: 8.5, cor: PDF_COR.grena, alinhar: 'd', esp: 1.4 });
+          pg.texto(pdfCortar(fx, rep.nome, 15, 175), PDF_L - PDF_MD, 48, { fonte: 'x', tam: 15, cor: PDF_COR.tinta, alinhar: 'd' });
+          pg.texto(pdfDataBR(dataHoje), PDF_L - PDF_MD, 62, { fonte: 'b', tam: 8.6, cor: PDF_COR.tinta2, alinhar: 'd' });
+          pg.linha(PDF_ME, 70, PDF_L - PDF_MD, 70, PDF_COR.linha, 0.8);
+          y = 78;
+
+          const hFaixa = cli ? 44 : 36;
+          pg.caixa(PDF_ME, y, PDF_LC, hFaixa, { preencher: PDF_COR.fundo, raio: 8 });
+          let xTxt = PDF_ME + 12;
+          if (logoFabrica) {
+            pg.caixa(PDF_ME + 10, y + 4, 54, hFaixa - 8, { preencher: PDF_COR.branco, raio: 6, borda: PDF_COR.linha, larg: 0.6 });
+            pg.imagem(logoFabrica, PDF_ME + 13, y + 7, 48, hFaixa - 14);
+            xTxt = PDF_ME + 72;
+          }
+          if (cli) {
+            pg.texto('CLIENTE', xTxt, y + 14, { fonte: 'x', tam: 5.8, cor: PDF_COR.grena, esp: 0.9 });
+            pg.texto(pdfCortar(fx, cli.nome, 10.5, 220), xTxt, y + 27, { fonte: 'x', tam: 10.5, cor: PDF_COR.tinta });
+            if (cli.cnpj || cli.cidade) {
+              pg.texto(pdfCortar(fm, [cli.cnpj ? 'CNPJ ' + cli.cnpj : '', cli.cidade ? (cli.cidade + (cli.uf ? '/' + cli.uf : '')) : ''].filter(Boolean).join(' · '), 7.5, 220), xTxt, y + 38, { fonte: 'm', tam: 7.5, cor: PDF_COR.tinta2 });
+            }
+            const xDiv = PDF_ME + 305;
+            pg.linha(xDiv, y + 8, xDiv, y + hFaixa - 8, PDF_COR.linha, 0.8);
+            pg.texto('TABELA', xDiv + 12, y + 14, { fonte: 'x', tam: 5.8, cor: PDF_COR.tinta2, esp: 0.9 });
+            pg.texto(pdfCortar(fb, dados.tituloTab, 9.5, PDF_ME + PDF_LC - xDiv - 18), xDiv + 12, y + 28, { fonte: 'b', tam: 9.5, cor: PDF_COR.tinta });
+          } else {
+            pg.texto('TABELA DE PREÇOS', xTxt, y + 13, { fonte: 'x', tam: 5.8, cor: PDF_COR.grena, esp: 0.9 });
+            pg.texto(pdfCortar(fx, rep.nome + ' · ' + dados.tituloTab, 11, PDF_LC - (xTxt - PDF_ME) - 16), xTxt, y + 27, { fonte: 'x', tam: 11, cor: PDF_COR.tinta });
+          }
+          y += hFaixa + 10;
+        } else {
+          pg.caixa(0, 0, PDF_L, 4, { preencher: PDF_COR.grena });
+          pg.texto(rep.nome + ' · ' + secao.nome + (cli ? (' · ' + cli.nome) : ''), PDF_ME, 24, { fonte: 'b', tam: 8, cor: PDF_COR.tinta2 });
+          pg.texto(pdfDataBR(dataHoje), PDF_L - PDF_MD, 24, { fonte: 'b', tam: 8, cor: PDF_COR.tinta2, alinhar: 'd' });
+          y = 34;
+        }
+        return y;
+      }
+
+      function desenharCabColunas(pg, y, cols) {
+        const hCab = 20;
+        pg.caixa(PDF_ME, y, PDF_LC, hCab, { preencher: PDF_COR.grena, raio: 4 });
+        cols.forEach(function (c) {
+          pg.texto(pdfCortar(fx, c.tit, 7.2, c.w - 8), c.al === 'd' ? (c.x + c.w - 6) : (c.x + 6), y + 13, {
+            fonte: 'x', tam: 7.2, cor: PDF_COR.branco, alinhar: c.al || 'e'
+          });
+        });
+        return y + hCab;
+      }
+
+      let primeiraPagina = true;
+      dados.secoes.forEach(function (sec, secIdx) {
+        const temDesc = sec.linhas.some(function (l) { return l.desc && l.desc.trim() !== ''; });
+        const maxPrecos = sec.linhas.reduce(function (mx, l) {
+          return Math.max(mx, Array.isArray(l.precos) && l.precos.length > 1 ? l.precos.length : 1);
+        }, 1);
+        const nP = Math.min(maxPrecos, 4);
+        const wPreco = nP === 1 ? 84 : (nP === 2 ? 78 : (nP === 3 ? 68 : 60));
+        const wTotPrecos = wPreco * nP;
+        const wCod = temDesc ? 120 : (PDF_LC - wTotPrecos);
+        const wDesc = temDesc ? (PDF_LC - wCod - wTotPrecos) : 0;
+
+        const cols = [{ tit: 'CÓDIGO', x: PDF_ME, w: wCod, al: 'e' }];
+        if (temDesc) cols.push({ tit: 'DESCRIÇÃO / REF.', x: PDF_ME + wCod, w: wDesc, al: 'e' });
+        for (let pi = 0; pi < nP; pi++) {
+          const nomeP = (sec.precosNomes && sec.precosNomes[pi]) ? sec.precosNomes[pi].toUpperCase() : (nP === 1 ? 'PREÇO' : ('PREÇO ' + (pi + 1)));
+          cols.push({ tit: nomeP, x: PDF_ME + wCod + wDesc + pi * wPreco, w: wPreco, al: 'd' });
+        }
+
+        let pg = null;
+        let y = 0;
+        if (primeiraPagina || secIdx > 0) {
+          pg = novaFolhaTab(primeiraPagina, sec);
+          y = pg;
+          pg = doc.paginas[doc.paginas.length - 1];
+          primeiraPagina = false;
+          if (dados.secoes.length > 1) {
+            pg.texto(sec.nome.toUpperCase() + ' (' + plural(sec.linhas.length, 'item', 'itens') + ')', PDF_ME, y + 10, { fonte: 'x', tam: 8.5, cor: PDF_COR.grena });
+            y += 16;
+          }
+          y = desenharCabColunas(pg, y, cols);
+        }
+
+        sec.linhas.forEach(function (it, idx) {
+          const hRow = 16;
+          if (y + hRow > 794) {
+            y = novaFolhaTab(false, sec);
+            pg = doc.paginas[doc.paginas.length - 1];
+            y = desenharCabColunas(pg, y, cols);
+          }
+          if (idx % 2 === 1) {
+            pg.caixa(PDF_ME, y, PDF_LC, hRow, { preencher: PDF_COR.fundo });
+          }
+          pg.texto(pdfCortar(fx, it.cod, 7.6, wCod - 8), PDF_ME + 6, y + 11.2, { fonte: 'x', tam: 7.6, cor: PDF_COR.tinta });
+          if (temDesc) {
+            pg.texto(pdfCortar(fm, it.desc || '', 7.2, wDesc - 8), PDF_ME + wCod + 6, y + 11.2, { fonte: 'm', tam: 7.2, cor: PDF_COR.tinta2 });
+          }
+          for (let pi = 0; pi < nP; pi++) {
+            const val = (Array.isArray(it.precos) && it.precos.length > pi) ? it.precos[pi] : (pi === 0 ? it.preco : null);
+            const pTxt = val != null ? dinheiro(val) : '—';
+            const xP = PDF_ME + wCod + wDesc + (pi + 1) * wPreco - 6;
+            pg.texto(pTxt, xP, y + 11.2, { fonte: 'b', tam: 7.8, cor: val != null ? PDF_COR.grena : PDF_COR.tinta2, alinhar: 'd' });
+          }
+          pg.linha(PDF_ME, y + hRow, PDF_ME + PDF_LC, y + hRow, PDF_COR.linha, 0.4);
+          y += hRow;
+        });
+      });
+
+      const totalPags = doc.paginas.length;
+      doc.paginas.forEach(function (p, i) {
+        p.linha(PDF_ME, 806, PDF_L - PDF_MD, 806, PDF_COR.linha, 0.6);
+        p.texto(PDF_EMPRESA.nome + '   ·   ' + rep.nome + ' · ' + dados.tituloTab + '   ·   ' + pdfDataBR(dataHoje), PDF_ME, 820, { fonte: 'm', tam: 7, cor: PDF_COR.tinta2 });
+        p.texto('Página ' + (i + 1) + ' de ' + totalPags, PDF_L - PDF_MD, 820, { fonte: 'b', tam: 7, cor: PDF_COR.tinta2, alinhar: 'd' });
+      });
+      return doc.salvar();
+    }
+
+    if (envTabFab) envTabFab.addEventListener('change', function () { preencherTabelasEnvTab(envTabFab.value, null); });
+    if (envTabCliBusca) envTabCliBusca.addEventListener('input', function () { preencherClientesEnvTab(envTabCliBusca.value); });
+    if ($('envTabFechar')) $('envTabFechar').addEventListener('click', fecharModalEnviarTabela);
+
+    if ($('envTabCsv')) $('envTabCsv').addEventListener('click', function () {
+      obterDadosTabelaParaEnvio().then(function (dados) {
+        if (!dados) { avisar('Selecione uma tabela válida.'); return; }
+        function escCsv(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+        const linhasOut = [];
+        dados.secoes.forEach(function (sec) {
+          if (dados.secoes.length > 1) linhasOut.push(escCsv('=== ' + sec.nome + ' ==='));
+          const maxP = sec.linhas.reduce(function (mx, l) { return Math.max(mx, Array.isArray(l.precos) && l.precos.length > 1 ? l.precos.length : 1); }, 1);
+          const cab = ['CÓDIGO', 'DESCRIÇÃO'];
+          for (let i = 0; i < maxP; i++) cab.push((sec.precosNomes && sec.precosNomes[i]) || (maxP === 1 ? 'PREÇO' : 'PREÇO ' + (i + 1)));
+          linhasOut.push(cab.map(escCsv).join(';'));
+          sec.linhas.forEach(function (it) {
+            const row = [it.cod, it.desc || ''];
+            for (let i = 0; i < maxP; i++) {
+              const val = (Array.isArray(it.precos) && it.precos.length > i) ? it.precos[i] : (i === 0 ? it.preco : null);
+              row.push(val != null ? dinheiro(val) : '');
+            }
+            linhasOut.push(row.map(escCsv).join(';'));
+          });
+        });
+        const bom = '\uFEFF' + linhasOut.join('\r\n');
+        const blob = new Blob([bom], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'tabela-' + normalizar(dados.rep.nome).replace(/[^a-z0-9]+/g, '-') + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+        avisar('Planilha Excel (CSV) da tabela baixada!');
+      });
+    });
+
+    if ($('envTabPdf')) $('envTabPdf').addEventListener('click', function () {
+      const cliId = envTabCli ? envTabCli.value : '';
+      const cli = cliId ? CADASTRO.find(function (c) { return c.id === cliId; }) : null;
+      obterDadosTabelaParaEnvio().then(function (dados) {
+        if (!dados) { avisar('Selecione uma tabela válida.'); return; }
+        avisar('Gerando PDF da tabela…');
+        return Promise.all([logoParaJpeg(LOGO_OKADA, 140), logoParaJpeg(dados.rep.logo, 92)]).then(function (lgs) {
+          const bytes = montarPdfTabelaClienteBytes(lgs[0], lgs[1], dados, cli);
+          const nomeArq = 'TABELA_' + palavrasDoNome(dados.rep.nome).join('-') + '_' + new Date().toISOString().slice(0, 10) + '.pdf';
+          fecharModalEnviarTabela();
+          abrirVerPdf({
+            bytes: bytes,
+            titulo: 'Tabela · ' + dados.rep.nome,
+            sub: dados.tituloTab + (cli ? (' · ' + cli.nome) : ''),
+            rodape: true,
+            nomeArquivo: nomeArq,
+            clienteNome: cli ? cli.nome : '',
+            fabNome: dados.rep.nome,
+            distribuidora: cli || null,
+            textoEnvio: 'Tabela de Preços · ' + dados.rep.nome + ' (' + dados.tituloTab + ')' + (cli ? ('\nCliente: ' + cli.nome) : '') + '\nOkada Representações'
+          });
+        });
+      }).catch(function (e) {
+        console.error(e);
+        avisar('Não foi possível gerar o PDF da tabela.');
+      });
+    });
 
     if ($('convTabsAdicionar')) $('convTabsAdicionar').addEventListener('click', function () {
       convArquivoModo = 'tabela';
