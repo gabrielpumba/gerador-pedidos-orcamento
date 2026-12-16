@@ -761,6 +761,64 @@ while ($listener.IsListening) {
         continue
     }
 
+    if ($reqPath -eq 'api/copiar_pdf_clipboard' -and $context.Request.HttpMethod -eq 'POST') {
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        try {
+            $reader = New-Object System.IO.StreamReader($context.Request.InputStream, [System.Text.Encoding]::UTF8)
+            $body = $reader.ReadToEnd()
+            $dados = $body | ConvertFrom-Json
+            $nomeSeg = if ($dados.nome) { [System.IO.Path]::GetFileName([string]$dados.nome) } else { 'tabela.pdf' }
+            $tmpDir = Join-Path $env:TEMP 'OkadaPedidos'
+            if (-not (Test-Path $tmpDir)) { New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null }
+            $tmpPath = Join-Path $tmpDir $nomeSeg
+            $pdfBytes = [Convert]::FromBase64String([string]$dados.pdfBase64)
+            [System.IO.File]::WriteAllBytes($tmpPath, $pdfBytes)
+
+            if (-not ('OkadaClip' -as [type])) {
+                Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
+                $refsClip = @('System.Windows.Forms', 'System.Collections.Specialized')
+                if ($PSVersionTable.PSVersion.Major -ge 6) { $refsClip += 'System.Threading.Thread' }
+                Add-Type -ReferencedAssemblies $refsClip -TypeDefinition @"
+using System;
+using System.Collections.Specialized;
+using System.Threading;
+using System.Windows.Forms;
+public static class OkadaClip {
+    public static void CopiarArquivo(string path) {
+        Exception err = null;
+        Thread t = new Thread(() => {
+            try {
+                var col = new StringCollection();
+                col.Add(path);
+                Clipboard.SetFileDropList(col);
+            } catch (Exception ex) { err = ex; }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        t.Join();
+        if (err != null) throw err;
+    }
+}
+"@
+            }
+            [OkadaClip]::CopiarArquivo($tmpPath)
+
+            $respBytes = $utf8NoBom.GetBytes((@{ ok = $true } | ConvertTo-Json -Compress))
+            $context.Response.ContentType = 'application/json; charset=utf-8'
+            $context.Response.ContentLength64 = $respBytes.Length
+            $context.Response.AddHeader('Cache-Control', 'no-cache, no-store')
+            try { $context.Response.OutputStream.Write($respBytes, 0, $respBytes.Length) } catch { }
+        } catch {
+            $respBytes = $utf8NoBom.GetBytes((@{ ok = $false; erro = $_.Exception.Message } | ConvertTo-Json -Compress))
+            $context.Response.StatusCode = 500
+            $context.Response.ContentType = 'application/json; charset=utf-8'
+            $context.Response.ContentLength64 = $respBytes.Length
+            try { $context.Response.OutputStream.Write($respBytes, 0, $respBytes.Length) } catch { }
+        }
+        try { $context.Response.OutputStream.Close() } catch { }
+        continue
+    }
+
     if ($reqPath -eq 'api/email_config' -and $context.Request.HttpMethod -eq 'GET') {
         $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
         $cfgEmail = Ler-EmailConfig

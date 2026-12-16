@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.1 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.2 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -13408,14 +13408,38 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       let pode = false;
       const dados = { title: titulo, text: texto };
       try { if (arquivo && navigator.share && navigator.canShare) { dados.files = [arquivo]; pode = !!navigator.canShare({ files: dados.files }); } } catch (e) { pode = false; }
-      function plano() {                                         // abre o WhatsApp direto na conversa do cliente (sem salvar no PC quando for envio de tabela)
-        if (!vp.o.pularSalvarAoEnviar) regSalvar(r, bytes, true);
+      function abrirZapDireto(copiouPdf) {
         try {
           const cliObj = vp.o.distribuidora || (r && r.distribuidora) || null;
           const cliNome = vp.o.clienteNome || (r && r.cli) || (cliObj && cliObj.nome) || '';
-          copiarParaBuscaWhatsapp(cliObj, cliNome);
+          if (!copiouPdf) copiarParaBuscaWhatsapp(cliObj, cliNome);
           window.open(urlWhatsappCliente(cliObj, cliNome, texto), '_blank', 'noopener');
+          if (copiouPdf) avisar('PDF copiado! Aperte Ctrl + V no WhatsApp para anexar o arquivo.');
         } catch (e) { /* tudo bem */ }
+      }
+      function plano() {                                         // no PC: copia o PDF para a área de transferência (Ctrl+V) sem sujar a pasta Downloads e abre o WhatsApp direto na conversa
+        if (vp.o.pularSalvarAoEnviar) {
+          fetchComTimeout('/api/copiar_pdf_clipboard', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome: r.nome || 'tabela.pdf', pdfBase64: bytesParaBase64(bytes) })
+          }, 4000).then(function (res) {
+            return res.ok ? res.json() : { ok: false };
+          }).then(function (d) {
+            if (d && d.ok) {
+              abrirZapDireto(true);
+            } else {
+              regSalvar(r, bytes, true);
+              abrirZapDireto(false);
+            }
+          }).catch(function () {
+            regSalvar(r, bytes, true);
+            abrirZapDireto(false);
+          });
+          return;
+        }
+        regSalvar(r, bytes, true);
+        abrirZapDireto(false);
       }
       const cliObjCheck = vp.o.distribuidora || (r && r.distribuidora) || null;
       const cliNomeCheck = vp.o.clienteNome || (r && r.cli) || (cliObjCheck && cliObjCheck.nome) || '';
