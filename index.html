@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.3 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.4 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -12684,7 +12684,8 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
     }
     function copiarParaBuscaWhatsapp(cli, cliNomeFallback) {
       const num = numeroWhatsappCliente(cli, cliNomeFallback);
-      const txtBusca = num ? num.replace(/^55/, '') : (cliNomeFallback || (cli && cli.nome) || '');
+      if (num) return; // com número cadastrado, o link wa.me já abre direto na conversa; não sobrescreve o Ctrl+V
+      const txtBusca = cliNomeFallback || (cli && cli.nome) || '';
       if (txtBusca && navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txtBusca).catch(function () {});
       }
