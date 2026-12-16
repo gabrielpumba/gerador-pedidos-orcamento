@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v96 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v97 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -12612,7 +12612,29 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       if (!finPdf || finZap.disabled) return;
       compartilharPdf();
     }
-    function abrirWhatsappWeb() { try { window.open('https://wa.me/?text=' + encodeURIComponent(textoDoEnvio()), '_blank', 'noopener'); } catch (e) { /* tudo bem */ } }
+    function numeroWhatsappCliente(cli, cliNomeFallback) {
+      let c = cli || null;
+      if ((!c || (!c.zap && !c.tel)) && cliNomeFallback) {
+        const qn = normalizar(cliNomeFallback);
+        c = CADASTRO.find(function (x) { return normalizar(x.nome || '') === qn && (x.zap || x.tel); }) || c;
+      }
+      const bruto = c ? (c.zap || c.tel || '') : '';
+      let num = dig(bruto).replace(/^0+/, '');
+      if (!num || num.length < 10) return '';
+      if ((num.length === 10 || num.length === 11) && num.indexOf('55') !== 0) num = '55' + num;
+      return num;
+    }
+    function urlWhatsappCliente(cli, cliNomeFallback, texto) {
+      const num = numeroWhatsappCliente(cli, cliNomeFallback);
+      const q = 'text=' + encodeURIComponent(texto || '');
+      return num ? ('https://wa.me/' + num + '?' + q) : ('https://wa.me/?' + q);
+    }
+    function abrirWhatsappWeb() {
+      try {
+        const u = urlWhatsappCliente(distribuidoraEscolhida, distribuidoraEscolhida ? distribuidoraEscolhida.nome : '', textoDoEnvio());
+        window.open(u, '_blank', 'noopener');
+      } catch (e) { /* tudo bem */ }
+    }
 
     // ---- o lápis ao lado do número: digitar o número à mão (só antes de enviar; depois que foi enviado, o PDF já saiu com aquele número)
     function aplicarNumero(n) {
@@ -13356,7 +13378,11 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       try { if (arquivo && navigator.share && navigator.canShare) { dados.files = [arquivo]; pode = !!navigator.canShare({ files: dados.files }); } } catch (e) { pode = false; }
       function plano() {                                         // sem lista de aplicativos: salva o PDF e abre o WhatsApp para anexar
         regSalvar(r, bytes, true);
-        try { window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener'); } catch (e) { /* tudo bem */ }
+        try {
+          const cliObj = vp.o.distribuidora || (r && r.distribuidora) || null;
+          const cliNome = vp.o.clienteNome || (r && r.cli) || (cliObj && cliObj.nome) || '';
+          window.open(urlWhatsappCliente(cliObj, cliNome, texto), '_blank', 'noopener');
+        } catch (e) { /* tudo bem */ }
       }
       if (!pode) { plano(); return; }
       navigator.share(dados).then(function () { avisar('Compartilhado.'); }, function (e) {
