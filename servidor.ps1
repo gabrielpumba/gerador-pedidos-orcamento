@@ -28,10 +28,23 @@ function Obter-GitBlobSha([byte[]]$bytes) {
 }
 
 function Obter-Versao-Sw([string]$conteudoSw) {
+    if ($conteudoSw -match "okada-(\d+)\.(\d+)") {
+        return ([int]$matches[1] * 1000) + [int]$matches[2]
+    }
     if ($conteudoSw -match "okada-v(\d+)") {
         return [int]$matches[1]
     }
     return 0
+}
+
+function Formatar-Versao([int]$num) {
+    if ($num -ge 1000) {
+        $maj = [math]::Floor($num / 1000)
+        $min = $num % 1000
+        return "$maj.$min"
+    }
+    if ($num -gt 0) { return "okada-v$num" }
+    return "v1"
 }
 
 function Sincronizar-Pasta-Beta {
@@ -307,7 +320,7 @@ function Verificar-Atualizacao-Nuvem {
     if (Test-Path $swLocalPath) {
         $verLocal = Obter-Versao-Sw ([System.IO.File]::ReadAllText($swLocalPath, [System.Text.Encoding]::UTF8))
     }
-    $strVerLocal = if ($verLocal -gt 0) { "okada-v$verLocal" } else { "v1" }
+    $strVerLocal = Formatar-Versao $verLocal
 
     # Se este for o PC Principal (tem github_sync_config.json), nao sobrescreve os arquivos de desenvolvimento
     if (Test-Path $configFile) {
@@ -350,11 +363,12 @@ function Verificar-Atualizacao-Nuvem {
         }
 
         $verRemota = Obter-Versao-Sw ([string]$swRemotoTxt)
+        $strVerRemota = Formatar-Versao $verRemota
         if ($verRemota -le $verLocal) {
-            return @{ atualizado = $false; versao = "okada-v$verLocal" }
+            return @{ atualizado = $false; versao = $strVerLocal }
         }
 
-        Write-Host "[ATUALIZACAO] Nova versao encontrada na nuvem (okada-v$verRemota). Baixando..." -ForegroundColor Yellow
+        Write-Host "[ATUALIZACAO] Nova versao encontrada na nuvem ($strVerRemota). Baixando..." -ForegroundColor Yellow
 
         # Obtem arvore remota para baixar apenas os arquivos que realmente mudaram
         $remoteShas = @{}
@@ -408,8 +422,8 @@ function Verificar-Atualizacao-Nuvem {
             }
         }
 
-        Write-Host "[OK] Aplicativo atualizado automaticamente para okada-v$verRemota!" -ForegroundColor Green
-        return @{ atualizado = $true; versao = "okada-v$verRemota" }
+        Write-Host "[OK] Aplicativo atualizado automaticamente para $strVerRemota!" -ForegroundColor Green
+        return @{ atualizado = $true; versao = $strVerRemota }
     } catch {
         return @{ atualizado = $false; versao = $strVerLocal; erro = $_.Exception.Message }
     }
@@ -836,20 +850,28 @@ while ($listener.IsListening) {
             [System.IO.File]::WriteAllText($jsPath, "window.TABELAS_PADRAO = $body;", $utf8NoBom)
 
             # 2. Incrementa a versao do Service Worker em sw.js e index.html
-            $novaVer = 0
+            $novaVerStr = ""
             $swPath = Join-Path $baseDir 'sw.js'
             if (Test-Path $swPath) {
                 $swContent = [System.IO.File]::ReadAllText($swPath, [System.Text.Encoding]::UTF8)
-                if ($swContent -match "okada-v(\d+)") {
+                if ($swContent -match "okada-(\d+)\.(\d+)") {
+                    $maj = [int]$matches[1]
+                    $min = [int]$matches[2] + 1
+                    $novaVerStr = "$maj.$min"
+                    $swContent = $swContent -replace "okada-\d+\.\d+", "okada-$novaVerStr"
+                    $swContent = $swContent -replace "\s*//\s*compat:\s*okada-v\d+", ""
+                    [System.IO.File]::WriteAllText($swPath, $swContent, $utf8NoBom)
+                } elseif ($swContent -match "okada-v(\d+)") {
                     $novaVer = [int]$matches[1] + 1
-                    $swContent = $swContent -replace "okada-v\d+", "okada-v$novaVer"
+                    $novaVerStr = "okada-v$novaVer"
+                    $swContent = $swContent -replace "okada-v\d+", $novaVerStr
                     [System.IO.File]::WriteAllText($swPath, $swContent, $utf8NoBom)
                 }
             }
             $idxPath = Join-Path $baseDir 'index.html'
-            if (($novaVer -gt 0) -and (Test-Path $idxPath)) {
+            if ($novaVerStr -and (Test-Path $idxPath)) {
                 $idxContent = [System.IO.File]::ReadAllText($idxPath, [System.Text.Encoding]::UTF8)
-                $idxContent = $idxContent -replace "Versão okada-v\d+", "Versão okada-v$novaVer"
+                $idxContent = $idxContent -replace "Versão (?:okada-v\d+|\d+\.\d+)", "Versão $novaVerStr"
                 [System.IO.File]::WriteAllText($idxPath, $idxContent, $utf8NoBom)
             }
 
@@ -866,7 +888,7 @@ while ($listener.IsListening) {
 
             $respObj = @{
                 sucesso   = $true
-                versao    = "okada-v$novaVer"
+                versao    = $novaVerStr
                 nuvem     = [bool]$resGit.ok
                 erroNuvem = if ($resGit.ok) { $null } else { $resGit.erro }
             } | ConvertTo-Json -Compress

@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v100 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.1 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -8159,8 +8159,15 @@
       });
     }
     function extrairNumVersao(txt) {
-      const m = String(txt || '').match(/okada-v(\d+)/);
+      const s = String(txt || '');
+      const mDec = s.match(/(?:okada-|Vers[aã]o\s+)(\d+)\.(\d+)/i);
+      if (mDec) return (parseInt(mDec[1], 10) * 1000) + parseInt(mDec[2], 10);
+      const m = s.match(/okada-v(\d+)/);
       return m ? parseInt(m[1], 10) : 0;
+    }
+    function formatarNumVersao(n) {
+      if (n >= 1000) return Math.floor(n / 1000) + '.' + (n % 1000);
+      return n > 0 ? ('okada-v' + n) : '1.1';
     }
     function limparCachesERecarregar(verStr) {
       try { sessionStorage.setItem('okada_recem_atualizado', verStr || 'nova versão'); } catch (e) {}
@@ -8230,8 +8237,8 @@
           if (sp) sp.textContent = 'LIBERAR ATUALIZAÇÃO PARA OS PCs (DAR OK)';
         }
         if (infoVer) {
-          const n = window._okadaVersaoAtual || extrairNumVersao(infoVer.textContent) || 75;
-          infoVer.textContent = 'Versão okada-v' + n + ' · Aguardando seu OK para publicar';
+          const n = window._okadaVersaoAtual || extrairNumVersao(infoVer.textContent) || 1001;
+          infoVer.textContent = 'Versão ' + formatarNumVersao(n) + ' · Aguardando seu OK para publicar';
         }
         mostrarBannerAtualizacao(
           'Alterações salvas só na Matriz (aguardando seu OK)',
@@ -8280,8 +8287,8 @@
       const emSegundoPlano = (modo === 'bg');
       const infoVer = $('infoVersaoApp');
       const btUpdTopo = $('btAtualizarTopo');
-      const verTelaNum = Math.max(extrairNumVersao(infoVer ? infoVer.textContent : ''), window._okadaVersaoAtual || 0) || 71;
-      const verTelaStr = 'okada-v' + verTelaNum;
+      const verTelaNum = Math.max(extrairNumVersao(infoVer ? infoVer.textContent : ''), window._okadaVersaoAtual || 0) || 1001;
+      const verTelaStr = formatarNumVersao(verTelaNum);
       if (!window._okadaVersaoAtual) window._okadaVersaoAtual = verTelaNum;
 
       if (!emSegundoPlano) {
@@ -8318,7 +8325,7 @@
       // 1) Consulta direta ao GitHub pelo próprio navegador (rápida, não depende do PowerShell)
       baixarTextoGitHub(REPO_NUVEM_PADRAO, 'sw.js').then(function (swRemoto) {
         const verRemotaNum = extrairNumVersao(swRemoto);
-        const verRemotaStr = verRemotaNum > 0 ? ('okada-v' + verRemotaNum) : verTelaStr;
+        const verRemotaStr = verRemotaNum > 0 ? formatarNumVersao(verRemotaNum) : verTelaStr;
 
         if (verRemotaNum > verTelaNum) {
           if (emSegundoPlano) {
@@ -13401,8 +13408,8 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       let pode = false;
       const dados = { title: titulo, text: texto };
       try { if (arquivo && navigator.share && navigator.canShare) { dados.files = [arquivo]; pode = !!navigator.canShare({ files: dados.files }); } } catch (e) { pode = false; }
-      function plano() {                                         // salva o PDF e abre o WhatsApp direto na conversa do cliente
-        regSalvar(r, bytes, true);
+      function plano() {                                         // abre o WhatsApp direto na conversa do cliente (sem salvar no PC quando for envio de tabela)
+        if (!vp.o.pularSalvarAoEnviar) regSalvar(r, bytes, true);
         try {
           const cliObj = vp.o.distribuidora || (r && r.distribuidora) || null;
           const cliNome = vp.o.clienteNome || (r && r.cli) || (cliObj && cliObj.nome) || '';
@@ -15652,10 +15659,18 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       return Promise.resolve({ rep: rep, tituloTab: tituloTab, secoes: secoes });
     }
 
+    function nomeTabelaLimpo(repNome, tituloTab) {
+      const r = normalizar(repNome || '');
+      const t = normalizar(tituloTab || '');
+      if (!t || t === r || t === ('tabela ' + r) || t === ('tabela de ' + r)) return '';
+      return String(tituloTab || '').trim();
+    }
+
     function montarPdfTabelaClienteBytes(logoEmpresa, logoFabrica, dados, cli) {
       const rep = dados.rep;
+      const tabLimpo = nomeTabelaLimpo(rep.nome, dados.tituloTab);
       const dataHoje = new Date();
-      const doc = new PdfDoc('Tabela de Preços - ' + rep.nome + ' - ' + dados.tituloTab, 'Okada Representações');
+      const doc = new PdfDoc('Tabela de Preços - ' + rep.nome + (tabLimpo ? ' - ' + tabLimpo : ''), 'Okada Representações');
       const fx = pdfFonte('x'), fb = pdfFonte('b'), fm = pdfFonte('m');
 
       function novaFolhaTab(primeira, secao) {
@@ -15695,10 +15710,10 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
             const xDiv = PDF_ME + 305;
             pg.linha(xDiv, y + 8, xDiv, y + hFaixa - 8, PDF_COR.linha, 0.8);
             pg.texto('TABELA', xDiv + 12, y + 14, { fonte: 'x', tam: 5.8, cor: PDF_COR.tinta2, esp: 0.9 });
-            pg.texto(pdfCortar(fb, dados.tituloTab, 9.5, PDF_ME + PDF_LC - xDiv - 18), xDiv + 12, y + 28, { fonte: 'b', tam: 9.5, cor: PDF_COR.tinta });
+            pg.texto(pdfCortar(fb, tabLimpo || rep.nome, 9.5, PDF_ME + PDF_LC - xDiv - 18), xDiv + 12, y + 28, { fonte: 'b', tam: 9.5, cor: PDF_COR.tinta });
           } else {
             pg.texto('TABELA DE PREÇOS', xTxt, y + 13, { fonte: 'x', tam: 5.8, cor: PDF_COR.grena, esp: 0.9 });
-            pg.texto(pdfCortar(fx, rep.nome + ' · ' + dados.tituloTab, 11, PDF_LC - (xTxt - PDF_ME) - 16), xTxt, y + 27, { fonte: 'x', tam: 11, cor: PDF_COR.tinta });
+            pg.texto(pdfCortar(fx, rep.nome + (tabLimpo ? ' · ' + tabLimpo : ''), 11, PDF_LC - (xTxt - PDF_ME) - 16), xTxt, y + 27, { fonte: 'x', tam: 11, cor: PDF_COR.tinta });
           }
           y += hFaixa + 10;
         } else {
@@ -15782,7 +15797,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       const totalPags = doc.paginas.length;
       doc.paginas.forEach(function (p, i) {
         p.linha(PDF_ME, 806, PDF_L - PDF_MD, 806, PDF_COR.linha, 0.6);
-        p.texto(PDF_EMPRESA.nome + '   ·   ' + rep.nome + ' · ' + dados.tituloTab + '   ·   ' + pdfDataBR(dataHoje), PDF_ME, 820, { fonte: 'm', tam: 7, cor: PDF_COR.tinta2 });
+        p.texto(PDF_EMPRESA.nome + '   ·   ' + rep.nome + (tabLimpo ? (' · ' + tabLimpo) : '') + '   ·   ' + pdfDataBR(dataHoje), PDF_ME, 820, { fonte: 'm', tam: 7, cor: PDF_COR.tinta2 });
         p.texto('Página ' + (i + 1) + ' de ' + totalPags, PDF_L - PDF_MD, 820, { fonte: 'b', tam: 7, cor: PDF_COR.tinta2, alinhar: 'd' });
       });
       return doc.salvar();
@@ -15837,16 +15852,19 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
           const bytes = montarPdfTabelaClienteBytes(lgs[0], lgs[1], dados, cli);
           const nomeArq = 'tabela_' + normalizar(dados.rep.nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf';
           fecharModalEnviarTabela();
+          const tabLimpo = nomeTabelaLimpo(dados.rep.nome, dados.tituloTab);
+          const subLimpo = [tabLimpo, cli ? cli.nome : ''].filter(Boolean).join(' · ');
           abrirVerPdf({
             bytes: bytes,
             titulo: 'Tabela · ' + dados.rep.nome,
-            sub: dados.tituloTab + (cli ? (' · ' + cli.nome) : ''),
+            sub: subLimpo,
             rodape: true,
+            pularSalvarAoEnviar: true,
             nomeArquivo: nomeArq,
             clienteNome: cli ? cli.nome : '',
             fabNome: dados.rep.nome,
             distribuidora: cli || null,
-            textoEnvio: 'Tabela de Preços · ' + dados.rep.nome + ' (' + dados.tituloTab + ')' + (cli ? ('\nCliente: ' + cli.nome) : '') + '\nOkada Representações'
+            textoEnvio: 'Tabela de Preços · ' + dados.rep.nome + (tabLimpo ? (' (' + tabLimpo + ')') : '') + (cli ? ('\nCliente: ' + cli.nome) : '') + '\nOkada Representações'
           });
         });
       }).catch(function (e) {
