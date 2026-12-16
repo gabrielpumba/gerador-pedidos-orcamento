@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v99 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão okada-v100 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -3678,6 +3678,10 @@
         <label class="modal-editar-cliente-rot" for="envTabCliBusca">Cliente (opcional — coloca o nome no PDF e sugere o e-mail)</label>
         <input class="email-campo" id="envTabCliBusca" type="search" placeholder="Filtrar cliente por nome ou CNPJ..." autocomplete="off" style="margin-bottom: 6px;">
         <select class="email-campo" id="envTabCli"></select>
+      </div>
+      <div>
+        <label class="modal-editar-cliente-rot" for="envTabZap">WhatsApp do cliente (preenchido automático se cadastrado)</label>
+        <input class="email-campo" id="envTabZap" type="tel" placeholder="(21) 99999-9999" autocomplete="off">
       </div>
     </div>
     <div class="dlg-bts" style="flex-wrap: wrap;">
@@ -12627,7 +12631,12 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       }
       const bruto = c ? (c.zap || c.tel || '') : '';
       let num = dig(bruto).replace(/^0+/, '');
-      if (!num || num.length < 10) return '';
+      if (!num || num.length < 8) return '';
+      if (num.length === 8 || num.length === 9) {
+        const uf = c && c.uf ? String(c.uf).toUpperCase() : '';
+        const ddd = uf === 'ES' ? '27' : (uf === 'SP' ? '11' : (uf === 'MG' ? '31' : '21'));
+        num = ddd + num;
+      }
       if ((num.length === 10 || num.length === 11) && num.indexOf('55') !== 0) num = '55' + num;
       return num;
     }
@@ -12636,9 +12645,18 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       const q = 'text=' + encodeURIComponent(texto || '');
       return num ? ('https://wa.me/' + num + '?' + q) : ('https://wa.me/?' + q);
     }
+    function copiarParaBuscaWhatsapp(cli, cliNomeFallback) {
+      const num = numeroWhatsappCliente(cli, cliNomeFallback);
+      const txtBusca = num ? num.replace(/^55/, '') : (cliNomeFallback || (cli && cli.nome) || '');
+      if (txtBusca && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txtBusca).catch(function () {});
+      }
+    }
     function abrirWhatsappWeb() {
       try {
-        const u = urlWhatsappCliente(distribuidoraEscolhida, distribuidoraEscolhida ? distribuidoraEscolhida.nome : '', textoDoEnvio());
+        const cliNome = distribuidoraEscolhida ? distribuidoraEscolhida.nome : '';
+        copiarParaBuscaWhatsapp(distribuidoraEscolhida, cliNome);
+        const u = urlWhatsappCliente(distribuidoraEscolhida, cliNome, textoDoEnvio());
         window.open(u, '_blank', 'noopener');
       } catch (e) { /* tudo bem */ }
     }
@@ -13388,6 +13406,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
         try {
           const cliObj = vp.o.distribuidora || (r && r.distribuidora) || null;
           const cliNome = vp.o.clienteNome || (r && r.cli) || (cliObj && cliObj.nome) || '';
+          copiarParaBuscaWhatsapp(cliObj, cliNome);
           window.open(urlWhatsappCliente(cliObj, cliNome, texto), '_blank', 'noopener');
         } catch (e) { /* tudo bem */ }
       }
@@ -15466,7 +15485,15 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
     const envTabQual = $('envTabQual');
     const envTabCliBusca = $('envTabCliBusca');
     const envTabCli = $('envTabCli');
+    const envTabZap = $('envTabZap');
     let envTabContCache = {};
+
+    function atualizarCampoZapEnvTab() {
+      if (!envTabZap || !envTabCli) return;
+      const cid = envTabCli.value;
+      const cli = cid ? CADASTRO.find(function (c) { return c.id === cid; }) : null;
+      envTabZap.value = cli ? (cli.zap || cli.tel || '') : '';
+    }
 
     function fecharModalEnviarTabela() {
       if (modalEnviarTabela) modalEnviarTabela.hidden = true;
@@ -15516,6 +15543,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
           envTabCli.value = '';
         }
       }
+      atualizarCampoZapEnvTab();
     }
 
     function preencherTabelasEnvTab(fabId, tabIdPreferida) {
@@ -15762,6 +15790,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
 
     if (envTabFab) envTabFab.addEventListener('change', function () { preencherTabelasEnvTab(envTabFab.value, null); });
     if (envTabCliBusca) envTabCliBusca.addEventListener('input', function () { preencherClientesEnvTab(envTabCliBusca.value); });
+    if (envTabCli) envTabCli.addEventListener('change', atualizarCampoZapEnvTab);
     if ($('envTabFechar')) $('envTabFechar').addEventListener('click', fecharModalEnviarTabela);
 
     if ($('envTabCsv')) $('envTabCsv').addEventListener('click', function () {
@@ -15798,7 +15827,9 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
 
     if ($('envTabPdf')) $('envTabPdf').addEventListener('click', function () {
       const cliId = envTabCli ? envTabCli.value : '';
-      const cli = cliId ? CADASTRO.find(function (c) { return c.id === cliId; }) : null;
+      const cliBase = cliId ? CADASTRO.find(function (c) { return c.id === cliId; }) : null;
+      const zapDigitado = envTabZap ? envTabZap.value.trim() : '';
+      const cli = cliBase ? Object.assign({}, cliBase, zapDigitado ? { zap: zapDigitado } : {}) : (zapDigitado ? { nome: 'Cliente', zap: zapDigitado } : null);
       obterDadosTabelaParaEnvio().then(function (dados) {
         if (!dados) { avisar('Selecione uma tabela válida.'); return; }
         avisar('Gerando PDF da tabela…');
