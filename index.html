@@ -2579,7 +2579,7 @@
             <svg class="ic" style="width: 20px; height: 20px; fill: #82102E;" aria-hidden="true"><use href="#i-baixar"/></svg>
             <span style="color: #82102E; font-weight: 800; letter-spacing: 0.02em;">GERAR COMPILAÇÃO (BETA TESTER)</span>
           </button>
-          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.7 · Sincronizado</div>
+          <div id="infoVersaoApp" title="Clique para verificar se há atualização na nuvem" style="margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85); cursor: pointer; user-select: none;">Versão 1.8 · Sincronizado</div>
         </div>
       </section>
     </div>
@@ -3678,10 +3678,6 @@
         <label class="modal-editar-cliente-rot" for="envTabCliBusca">Cliente (opcional — coloca o nome no PDF e sugere o e-mail)</label>
         <input class="email-campo" id="envTabCliBusca" type="search" placeholder="Filtrar cliente por nome ou CNPJ..." autocomplete="off" style="margin-bottom: 6px;">
         <select class="email-campo" id="envTabCli"></select>
-      </div>
-      <div>
-        <label class="modal-editar-cliente-rot" for="envTabZap">WhatsApp do cliente (preenchido automático se cadastrado)</label>
-        <input class="email-campo" id="envTabZap" type="tel" placeholder="(21) 99999-9999" autocomplete="off">
       </div>
     </div>
     <div class="dlg-bts" style="flex-wrap: wrap;">
@@ -12595,45 +12591,8 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       avisar(aoEnviar ? 'PDF salvo em Downloads. Anexe no WhatsApp.' : 'PDF salvo na pasta Downloads.');
     }
     let finCompartilhando = false;                               // a lista de aplicativos está aberta: outro toque não abre uma segunda
-    function copiarPdfParaWhatsappPC(nome, bytes, aoTerminar) {
-      if (!bytes) { aoTerminar(false); return; }
-      fetchComTimeout('/api/copiar_pdf_clipboard', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome: nome || 'documento.pdf', pdfBase64: bytesParaBase64(bytes) })
-      }, 4000).then(function (res) {
-        return res.ok ? res.json() : { ok: false };
-      }).then(function (d) {
-        aoTerminar(!!(d && d.ok));
-      }).catch(function () {
-        aoTerminar(false);
-      });
-    }
-    function compartilharPdf() {                                 // no PC: copia o PDF direto para a área de transferência (Ctrl+V) sem abrir "Salvar como" do Edge, e abre o WhatsApp na conversa do cliente
+    function compartilharPdf() {                                 // celular: a lista de aplicativos já abre com o PDF anexado (é só escolher o WhatsApp)
       if (!finPdf) return;
-      const numCli = numeroWhatsappCliente(distribuidoraEscolhida, distribuidoraEscolhida ? distribuidoraEscolhida.nome : '');
-      const ehCelular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-      if (numCli || !ehCelular) {
-        if (!ehCelular && finPdf.bytes) {
-          copiarPdfParaWhatsappPC(finPdf.nome, finPdf.bytes, function (ok) {
-            if (ok) {
-              marcarEnviado();
-              try {
-                const cliNome = distribuidoraEscolhida ? distribuidoraEscolhida.nome : '';
-                window.open(urlWhatsappCliente(distribuidoraEscolhida, cliNome, textoDoEnvio()), '_blank', 'noopener');
-              } catch (e) {}
-              avisar('PDF copiado! Aperte Ctrl + V no WhatsApp para anexar o arquivo.');
-            } else {
-              salvarPdf(true);
-              abrirWhatsappWeb();
-            }
-          });
-          return;
-        }
-        salvarPdf(true);
-        abrirWhatsappWeb();
-        return;
-      }
       const dados = { title: finPdf.titulo, text: textoDoEnvio() };
       let pode = false;
       try { if (finPdf.arquivo && navigator.share && navigator.canShare) { dados.files = [finPdf.arquivo]; pode = !!navigator.canShare({ files: dados.files }); } } catch (e) { pode = false; }
@@ -12660,44 +12619,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       if (!finPdf || finZap.disabled) return;
       compartilharPdf();
     }
-    function numeroWhatsappCliente(cli, cliNomeFallback) {
-      let c = cli || null;
-      if ((!c || (!c.zap && !c.tel)) && cliNomeFallback) {
-        const qn = normalizar(cliNomeFallback);
-        c = CADASTRO.find(function (x) { return normalizar(x.nome || '') === qn && (x.zap || x.tel); }) || c;
-      }
-      const bruto = c ? (c.zap || c.tel || '') : '';
-      let num = dig(bruto).replace(/^0+/, '');
-      if (!num || num.length < 8) return '';
-      if (num.length === 8 || num.length === 9) {
-        const uf = c && c.uf ? String(c.uf).toUpperCase() : '';
-        const ddd = uf === 'ES' ? '27' : (uf === 'SP' ? '11' : (uf === 'MG' ? '31' : '21'));
-        num = ddd + num;
-      }
-      if ((num.length === 10 || num.length === 11) && num.indexOf('55') !== 0) num = '55' + num;
-      return num;
-    }
-    function urlWhatsappCliente(cli, cliNomeFallback, texto) {
-      const num = numeroWhatsappCliente(cli, cliNomeFallback);
-      const q = 'text=' + encodeURIComponent(texto || '');
-      return num ? ('https://wa.me/' + num + '?' + q) : ('https://wa.me/?' + q);
-    }
-    function copiarParaBuscaWhatsapp(cli, cliNomeFallback) {
-      const num = numeroWhatsappCliente(cli, cliNomeFallback);
-      if (num) return; // com número cadastrado, o link wa.me já abre direto na conversa; não sobrescreve o Ctrl+V
-      const txtBusca = cliNomeFallback || (cli && cli.nome) || '';
-      if (txtBusca && navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txtBusca).catch(function () {});
-      }
-    }
-    function abrirWhatsappWeb() {
-      try {
-        const cliNome = distribuidoraEscolhida ? distribuidoraEscolhida.nome : '';
-        copiarParaBuscaWhatsapp(distribuidoraEscolhida, cliNome);
-        const u = urlWhatsappCliente(distribuidoraEscolhida, cliNome, textoDoEnvio());
-        window.open(u, '_blank', 'noopener');
-      } catch (e) { /* tudo bem */ }
-    }
+    function abrirWhatsappWeb() { try { window.open('https://wa.me/?text=' + encodeURIComponent(textoDoEnvio()), '_blank', 'noopener'); } catch (e) { /* tudo bem */ } }
 
     // ---- o lápis ao lado do número: digitar o número à mão (só antes de enviar; depois que foi enviado, o PDF já saiu com aquele número)
     function aplicarNumero(n) {
@@ -12736,12 +12658,18 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
       finEmail.addEventListener('click', function () {
         if (tela !== 'final' || !finPdf || finEmail.disabled) return;
         const d = distribuidoraEscolhida || {};
+        const dNorm = normalizar(d.nome || '');
+        const dCnpj = dig(d.cnpj || '');
+        const cliCad = CADASTRO.find(function (c) {
+          return (d.id && c.id === d.id) || (dCnpj && c._cnpj === dCnpj) || (dNorm && c._nomeN === dNorm);
+        });
+        const sug = [d.email, d.emailNfe, cliCad && cliCad.email, cliCad && cliCad.emailNfe, representada && representada.email].filter(Boolean);
         abrirModalEnviarEmail({
           bytes: finPdf.bytes,
           nomePdf: finPdf.nome,
           assunto: rotuloModoTexto() + ' Nº ' + finPdf.numero + ' - ' + representada.nome + ' - ' + (d.nome || ''),
           mensagem: 'Olá,\n\nSegue em anexo o ' + rotuloModoTexto().toLowerCase() + ':\n\n' + textoDoEnvio(),
-          emailsSugeridos: [d.email, d.emailNfe].filter(Boolean),
+          emailsSugeridos: sug,
           aoEnviarSucesso: function () { marcarEnviado(); }
         });
       });
@@ -13448,28 +13376,11 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
           if (copiouPdf) avisar('PDF copiado! Aperte Ctrl + V no WhatsApp para anexar o arquivo.');
         } catch (e) { /* tudo bem */ }
       }
-      function plano() {                                         // no PC: copia o PDF para a área de transferência (Ctrl+V) sem abrir "Salvar como" do Edge e abre o WhatsApp direto na conversa
-        const ehCel = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        if (!ehCel || vp.o.pularSalvarAoEnviar) {
-          copiarPdfParaWhatsappPC(r.nome || 'documento.pdf', bytes, function (ok) {
-            if (ok) {
-              abrirZapDireto(true);
-            } else {
-              if (!vp.o.pularSalvarAoEnviar) regSalvar(r, bytes, true);
-              else avisar('Feche e abra o programa uma vez para ativar o Ctrl+V sem salvar no PC.');
-              abrirZapDireto(false);
-            }
-          });
-          return;
-        }
+      function plano() {                                         // sem lista de aplicativos: salva o PDF e abre o WhatsApp para anexar
         regSalvar(r, bytes, true);
-        abrirZapDireto(false);
+        try { window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener'); } catch (e) { /* tudo bem */ }
       }
-      const cliObjCheck = vp.o.distribuidora || (r && r.distribuidora) || null;
-      const cliNomeCheck = vp.o.clienteNome || (r && r.cli) || (cliObjCheck && cliObjCheck.nome) || '';
-      const numCli = numeroWhatsappCliente(cliObjCheck, cliNomeCheck);
-      const ehCelular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-      if (numCli || !ehCelular || !pode) { plano(); return; }
+      if (!pode) { plano(); return; }
       navigator.share(dados).then(function () { avisar('Compartilhado.'); }, function (e) {
         if (e && e.name === 'AbortError') return;                // fechou a lista sem escolher: nada a fazer
         plano();
@@ -13757,12 +13668,18 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
         const cliNome = vp.o.clienteNome || (r && r.cli) || (distribuidoraEscolhida ? distribuidoraEscolhida.nome : '');
         const fabNome = vp.o.fabNome || (r && r.fab) || (representada ? representada.nome : '');
         const distObj = vp.o.distribuidora || (r && r.distribuidora) || null;
-        const cliCad = CADASTRO.find(function (c) { return (c.nome || '').toLowerCase().trim() === (cliNome || '').toLowerCase().trim(); });
+        const cliNorm = normalizar(cliNome || '');
+        const cliCnpj = distObj ? dig(distObj.cnpj || '') : '';
+        const cliCad = CADASTRO.find(function (c) {
+          return (distObj && distObj.id && c.id === distObj.id) || (cliCnpj && c._cnpj === cliCnpj) || (cliNorm && c._nomeN === cliNorm);
+        });
+        const fabObj = fabNome ? REPS.find(function (x) { return normalizar(x.nome || '') === normalizar(fabNome); }) : null;
         const sugEmails = [];
         if (distObj && distObj.email) sugEmails.push(distObj.email);
         if (distObj && distObj.emailNfe) sugEmails.push(distObj.emailNfe);
         if (cliCad && cliCad.email) sugEmails.push(cliCad.email);
         if (cliCad && cliCad.emailNfe) sugEmails.push(cliCad.emailNfe);
+        if (fabObj && fabObj.email) sugEmails.push(fabObj.email);
         const assunto = vp.o.nomeArquivo ? (vp.o.titulo + (vp.o.sub ? ' - ' + vp.o.sub : '')) : ((r && r.numero ? rotuloReg(r) + ' Nº ' + r.numero : (vp.o.titulo || 'Pedido')) + (fabNome ? ' - ' + fabNome : '') + (cliNome ? ' - ' + cliNome : ''));
         const texto = vp.o.textoEnvio || (r ? regTextoEnvio(r) : (vp.o.titulo || 'Pedido'));
         abrirModalEnviarEmail({
@@ -15541,15 +15458,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
     const envTabQual = $('envTabQual');
     const envTabCliBusca = $('envTabCliBusca');
     const envTabCli = $('envTabCli');
-    const envTabZap = $('envTabZap');
     let envTabContCache = {};
-
-    function atualizarCampoZapEnvTab() {
-      if (!envTabZap || !envTabCli) return;
-      const cid = envTabCli.value;
-      const cli = cid ? CADASTRO.find(function (c) { return c.id === cid; }) : null;
-      envTabZap.value = cli ? (cli.zap || cli.tel || '') : '';
-    }
 
     function fecharModalEnviarTabela() {
       if (modalEnviarTabela) modalEnviarTabela.hidden = true;
@@ -15599,7 +15508,6 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
           envTabCli.value = '';
         }
       }
-      atualizarCampoZapEnvTab();
     }
 
     function preencherTabelasEnvTab(fabId, tabIdPreferida) {
@@ -15854,7 +15762,6 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
 
     if (envTabFab) envTabFab.addEventListener('change', function () { preencherTabelasEnvTab(envTabFab.value, null); });
     if (envTabCliBusca) envTabCliBusca.addEventListener('input', function () { preencherClientesEnvTab(envTabCliBusca.value); });
-    if (envTabCli) envTabCli.addEventListener('change', atualizarCampoZapEnvTab);
     if ($('envTabFechar')) $('envTabFechar').addEventListener('click', fecharModalEnviarTabela);
 
     if ($('envTabCsv')) $('envTabCsv').addEventListener('click', function () {
@@ -15891,9 +15798,7 @@ const PDF_FONTES = {"m":{"nome":"PlusJakartaSans-Medium","peso":500,"asc":1038,"
 
     if ($('envTabPdf')) $('envTabPdf').addEventListener('click', function () {
       const cliId = envTabCli ? envTabCli.value : '';
-      const cliBase = cliId ? CADASTRO.find(function (c) { return c.id === cliId; }) : null;
-      const zapDigitado = envTabZap ? envTabZap.value.trim() : '';
-      const cli = cliBase ? Object.assign({}, cliBase, zapDigitado ? { zap: zapDigitado } : {}) : (zapDigitado ? { nome: 'Cliente', zap: zapDigitado } : null);
+      const cli = cliId ? CADASTRO.find(function (c) { return c.id === cliId; }) : null;
       obterDadosTabelaParaEnvio().then(function (dados) {
         if (!dados) { avisar('Selecione uma tabela válida.'); return; }
         avisar('Gerando PDF da tabela…');
