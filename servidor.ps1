@@ -916,8 +916,8 @@ public static class OkadaClip {
                     $maj = [int]$matches[1]
                     $min = [int]$matches[2] + 1
                     $novaVerStr = "$maj.$min"
-                    $swContent = $swContent -replace "okada-\d+\.\d+", "okada-$novaVerStr"
-                    $swContent = $swContent -replace "\s*//\s*compat:\s*okada-v\d+", ""
+                    $compatNum = ($maj * 100) + $min
+                    $swContent = $swContent -replace "const CACHE = 'okada-[^']+';(?:\s*//\s*compat:\s*okada-v\d+)?", "const CACHE = 'okada-$novaVerStr'; // compat: okada-v$compatNum"
                     [System.IO.File]::WriteAllText($swPath, $swContent, $utf8NoBom)
                 } elseif ($swContent -match "okada-v(\d+)") {
                     $novaVer = [int]$matches[1] + 1
